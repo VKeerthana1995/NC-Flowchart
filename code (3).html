@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Flowchart App</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #d8dee4;
+      --text: #1f2328;
+      --muted: #57606a;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --danger: #cf222e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .title-input {
+      font-size: 15px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 8px;
+      background: transparent;
+      color: var(--text);
+    }
+    .title-input.editable {
+      border-color: var(--border);
+      background: #fff;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #ddf4ff;
+      color: var(--accent);
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .search-box input {
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      width: 140px;
+      background: #fff;
+      color: var(--text);
+    }
+    .tool-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #f6f8fa; }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.danger { color: var(--danger); }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+    .canvas-wrap.panning { cursor: grabbing; }
+
+    #stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      width: 2600px;
+      height: 1800px;
+    }
+    svg#edges-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      z-index: 2;
+    }
+    #nodes-layer {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .edge-path {
+      fill: none;
+      stroke: #334155;
+      stroke-width: 2.2;
+      marker-end: url(#arrowhead);
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .edge-path.selected {
+      stroke: var(--accent);
+      stroke-width: 3;
+      marker-end: url(#arrowhead-selected);
+    }
+    .edge-path.dimmed { opacity: 0.2; }
+    .edge-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 14;
+      cursor: pointer;
+    }
+    .edge-label-bg {
+      fill: #ffffff;
+      stroke: #cbd5e1;
+      stroke-width: 1;
+      rx: 4;
+    }
+    .edge-label-text {
+      font-size: 11px;
+      fill: #1f2328;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+    .bend-handle {
+      fill: var(--accent);
+      stroke: #ffffff;
+      stroke-width: 2;
+      cursor: ew-resize;
+    }
+
+    .node {
+      position: absolute;
+      width: 176px;
+      min-height: 62px;
+      user-select: none;
+      z-index: 3;
+      transition: opacity 0.15s ease, filter 0.15s ease;
+    }
+    .node.is-lane {
+      z-index: 1;
+    }
+    .node.dimmed {
+      opacity: 0.25;
+    }
+    .admin-mode .node { cursor: move; }
+
+    .node-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+    .node.selected .node-svg {
+      filter: drop-shadow(0 0 6px rgba(9, 105, 218, 0.5));
+    }
+    .node.search-match .node-svg {
+      filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.7));
+    }
+    .node-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.28;
+      pointer-events: none;
+      word-break: break-word;
+    }
+    .node.is-lane .node-label {
+      align-items: flex-start;
+      padding-top: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+    .node[data-shape="decision"] .node-label {
+      padding: 14px 34px;
+      font-size: 12px;
+    }
+    .node[data-shape="chevron"] .node-label {
+      padding: 8px 24px 8px 16px;
+      font-size: 12px;
+    }
+    .node[data-shape="hexagon"] .node-label {
+      padding: 8px 24px;
+      font-size: 12.5px;
+    }
+    .node[data-shape="io"] .node-label {
+      padding: 8px 26px;
+    }
+    .node[data-shape="database"] .node-label {
+      padding-top: 16px;
+    }
+
+    .connector {
+      display: none;
+      position: absolute;
+      right: -9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      cursor: crosshair;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+      z-index: 5;
+    }
+    .admin-mode .connector { display: block; }
+
+    #inspector {
+      display: none;
+      width: 325px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      z-index: 6;
+    }
+    .admin-mode #inspector { display: block; }
+    #inspector h3 { margin: 0 0 10px; font-size: 14px; }
+    .section-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+      background: #fcfcfd;
+    }
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .field { margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    .field input[type="text"], .field input[type="number"], .field textarea, .field select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12.5px;
+      background: #fff;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .swatches {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      padding: 0;
+    }
+    .custom-styles-list {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .style-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .style-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.25);
+    }
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      background: #f6f8fa;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      line-height: 1.4;
+      margin-bottom: 12px;
+    }
+    .zoom-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      z-index: 5;
+    }
+    #status-msg {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media print {
+      body { height: auto; overflow: visible; background: #fff; }
+      header .toolbar, #inspector, .zoom-controls { display: none !important; }
+      header { border-bottom: 1px solid #ccc; }
+      .workspace, .canvas-wrap { overflow: visible; height: auto; background: #fff; }
+      #stage { position: static; transform: none !important; width: 100%; height: auto; }
+      .node, .edge-path { opacity: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-wrap">
+      <input id="chart-title" class="title-input" value="Process Flowchart" readonly />
+      <span id="mode-badge" class="badge">Read-Only View</span>
+      <span id="status-msg"></span>
+    </div>
+    <div class="toolbar">
+      <div class="search-box">
+        <input id="search-input" type="text" placeholder="Search step..." oninput="onSearchInput(this.value)" />
+        <button type="button" onclick="clearSearch()">Clear</button>
+      </div>
+      <button type="button" onclick="exportPng()">Export PNG</button>
+      <button type="button" onclick="window.print()">Print</button>
+
+      <div id="admin-toolbar" style="display:none; align-items:center; gap:5px; flex-wrap:wrap;">
+        <span class="tool-sep"></span>
+        <button id="undo-btn" onclick="undo()" disabled title="Undo (Ctrl+Z)">Undo</button>
+        <button id="redo-btn" onclick="redo()" disabled title="Redo (Ctrl+Y)">Redo</button>
+        <span class="tool-sep"></span>
+        <button onclick="addNode('process')">+ Process</button>
+        <button onclick="addNode('decision')">+ Decision</button>
+        <button onclick="addNode('terminal')">+ Start/End</button>
+        <button onclick="addNode('io')">+ I/O</button>
+        <button onclick="addNode('document')">+ Doc</button>
+        <button onclick="addNode('database')">+ DB</button>
+        <button onclick="addNode('hexagon')">+ Hexagon</button>
+        <button onclick="addNode('chevron')">+ Chevron</button>
+        <button onclick="addNode('lane')">+ Lane Zone</button>
+        <span class="tool-sep"></span>
+        <button onclick="alignBoxes('left')">Align Left</button>
+        <button onclick="alignBoxes('top')">Align Top</button>
+        <button onclick="spaceBoxesEvenly()">Space Evenly</button>
+        <span class="tool-sep"></span>
+        <button class="danger" onclick="deleteSelected()">Delete</button>
+        <button onclick="openPublishSettings()">GitHub Settings</button>
+        <button class="primary" onclick="publishChart()">Publish</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="canvas-wrap" id="canvas-wrap">
+      <div id="stage">
+        <svg id="edges-svg">
+          <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#334155" />
+            </marker>
+            <marker id="arrowhead-selected" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#0969da" />
+            </marker>
+          </defs>
+          <g id="edges-layer"></g>
+          <line id="temp-line" x1="0" y1="0" x2="0" y2="0" stroke="#0969da" stroke-width="2.2" stroke-dasharray="5,4" style="display:none;" />
+        </svg>
+        <div id="nodes-layer"></div>
+      </div>
+
+      <div class="zoom-controls">
+        <button onclick="changeZoom(-0.1)">-</button>
+        <span id="zoom-label" style="padding: 6px 4px; font-size: 12px; font-weight: 600;">100%</span>
+        <button onclick="changeZoom(0.1)">+</button>
+        <button onclick="resetView()">Reset</button>
+      </div>
+    </div>
+
+    <aside id="inspector">
+      <h3>Style & Properties</h3>
+      <div class="hint">
+        • Select an <strong>Orthogonal (Step)</strong> line to drag its <strong>blue bend dot</strong> left or right around boxes.<br/>
+        • Save custom box styles once and reuse them on other boxes or export/import as JSON.
+      </div>
+
+      <div class="section-box">
+        <div class="section-title">Saved Custom Box Styles</div>
+        <div class="custom-styles-list" id="custom-styles-list"></div>
+        <button type="button" onclick="saveCurrentNodeAsStyle()" style="width:100%; margin-bottom:6px;">+ Save Selected Box Style</button>
+        <div class="row-2">
+          <button type="button" onclick="exportCustomStyles()">Export JSON</button>
+          <button type="button" onclick="triggerImportStyles()">Import JSON</button>
+        </div>
+        <input type="file" id="import-styles-file" accept=".json,application/json" style="display:none;" onchange="importCustomStyles(event)" />
+      </div>
+
+      <div id="inspector-empty" style="color: var(--muted);">Select a box or arrow to edit.</div>
+
+      <div id="node-form" style="display:none;">
+        <div class="section-box">
+          <div class="section-title">Box Shape & Text</div>
+          <div class="field" id="shape-field">
+            <label for="edit-node-shape">Shape</label>
+            <select id="edit-node-shape" onchange="onEditNodeShape(this.value)">
+              <option value="process">Process (Rectangle)</option>
+              <option value="decision">Decision (Diamond)</option>
+              <option value="terminal">Start / End (Pill)</option>
+              <option value="io">Input / Output (Parallelogram)</option>
+              <option value="document">Document</option>
+              <option value="database">Database</option>
+              <option value="hexagon">Hexagon</option>
+              <option value="chevron">Chevron / Step Arrow</option>
+              <option value="lane">Lane Zone (Background)</option>
+            </select>
+          </div>
+          <div class="field" id="text-field">
+            <label for="edit-node-text">Text</label>
+            <textarea id="edit-node-text" rows="2" oninput="onEditNodeText(this.value)"></textarea>
+          </div>
+          <div class="field row-2" id="size-field">
+            <div>
+              <label for="edit-node-w">Width</label>
+              <input type="number" id="edit-node-w" min="60" max="1200" step="10" onchange="onEditNodeSize()" />
+            </div>
+            <div>
+              <label for="edit-node-h">Height</label>
+              <input type="number" id="edit-node-h" min="40" max="1200" step="10" onchange="onEditNodeSize()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title">Fill, Border & Bevel</div>
+          <div class="field">
+            <label>Quick Fill Swatches</label>
+            <div class="swatches" id="color-swatches"></div>
+          </div>
+          <div class="field row-2">
+            <div>
+              <label for="edit-node-color">Fill Color</label>
+              <input type="color" id="edit-node-color" oninput="onEditNodeStyleField('color', this.value)" onchange="pushHistory()" />
+            </div>
+            <div>
+              <label for="edit-node-border">Border Color</label>
+              <input type="color" id="edit-node-border" oninput="onEditNodeStyleField('border', this.value)" onchange="pushHistory()" />
+            </div>
+          </div>
+          <div class="field row-2">
+            <div>
+              <label for="edit-node-text-color">Text Color</label>
+              <input type="color" id="edit-node-text-color" oninput="onEditNodeStyleField('textColor', this.value)" onchange="pushHistory()" />
+            </div>
+            <div>
+              <label for="edit-node-border-w">Border Width</label>
+              <select id="edit-node-border-w" onchange="onEditNodeStyleField('borderWidth', Number(this.value)); pushHistory();">
+                <option value="1.5">Thin (1.5px)</option>
+                <option value="2">Normal (2px)</option>
+                <option value="3">Bold (3px)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="edit-node-bevel">Effect / Style</label>
+            <select id="edit-node-bevel" onchange="onEditNodeStyleField('bevel', this.value); pushHistory();">
+              <option value="flat">Flat Clean</option>
+              <option value="bevel">3D Bevel / Shadow</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="danger" onclick="deleteSelected()">Delete Selected</button>
+      </div>
+
+      <div id="edge-form" style="display:none;">
+        <div class="section-box">
+          <div class="section-title">Line Connection & Style</div>
+          <div class="field">
+            <label for="edit-edge-from">Starts From</label>
+            <select id="edit-edge-from" onchange="onReconnectEdge('from', this.value)"></select>
+          </div>
+          <div class="field">
+            <label for="edit-edge-to">Points To</label>
+            <select id="edit-edge-to" onchange="onReconnectEdge('to', this.value)"></select>
+          </div>
+          <div class="field row-2">
+            <div>
+              <label for="edit-edge-routing">Line Path</label>
+              <select id="edit-edge-routing" onchange="onEditEdgeProp('routing', this.value); pushHistory();">
+                <option value="curved">Curved</option>
+                <option value="orthogonal">Orthogonal (Step)</option>
+              </select>
+            </div>
+            <div>
+              <label for="edit-edge-dash">Stroke</label>
+              <select id="edit-edge-dash" onchange="onEditEdgeProp('dash', this.value); pushHistory();">
+                <option value="solid">Solid</option>
+                <option value="dashed">Dashed</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="bend-reset-field" style="display:none;">
+            <button type="button" onclick="resetEdgeBend()" style="width:100%;">Reset Step Bend</button>
+          </div>
+          <div class="field">
+            <label for="edit-edge-label">Arrow Label (optional)</label>
+            <input type="text" id="edit-edge-label" oninput="onEditEdgeProp('label', this.value)" />
+          </div>
+        </div>
+        <button class="danger" onclick="deleteSelected()">Delete Line</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const ADMIN_PASSKEY = "changeme123";
+
+    const DEFAULT_SHAPE_DIMENSIONS = {
+      process: { w: 176, h: 62 },
+      terminal: { w: 176, h: 58 },
+      decision: { w: 184, h: 102 },
+      io: { w: 184, h: 64 },
+      document: { w: 176, h: 72 },
+      database: { w: 168, h: 80 },
+      hexagon: { w: 180, h: 68 },
+      chevron: { w: 184, h: 60 },
+      lane: { w: 320, h: 620 }
+    };
+
+    const COLOR_PRESETS = [
+      { name: "White", bg: "#ffffff", border: "#334155", text: "#1f2328" },
+      { name: "Blue", bg: "#dbeafe", border: "#1d4ed8", text: "#1e3a8a" },
+      { name: "Green", bg: "#dcfce7", border: "#15803d", text: "#14532d" },
+      { name: "Amber", bg: "#fef3c7", border: "#b45309", text: "#78350f" },
+      { name: "Red", bg: "#fee2e2", border: "#b91c1c", text: "#7f1d1d" },
+      { name: "Purple", bg: "#f3e8ff", border: "#7e22ce", text: "#581c87" },
+      { name: "Pink Lane", bg: "#f5d0fe", border: "#a21caf", text: "#701a75" },
+      { name: "Slate", bg: "#e2e8f0", border: "#475569", text: "#0f172a" }
+    ];
+
+    function checkAdminAccess() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("admin") !== "true") return false;
+      const urlKey = params.get("key");
+      if (urlKey === ADMIN_PASSKEY) return true;
+      const entered = prompt("Enter Admin Passkey:");
+      if (entered === ADMIN_PASSKEY) return true;
+      if (entered !== null) alert("Incorrect admin passkey. Opening in Read-Only View.");
+      return false;
+    }
+
+    const isAdmin = checkAdminAccess();
+    if (isAdmin) {
+      document.body.classList.add("admin-mode");
+      document.getElementById("mode-badge").textContent = "Admin Editor";
+      document.getElementById("admin-toolbar").style.display = "flex";
+      const titleInput = document.getElementById("chart-title");
+      titleInput.readOnly = false;
+      titleInput.classList.add("editable");
+      titleInput.addEventListener("input", (e) => { data.title = e.target.value; });
+      titleInput.addEventListener("change", () => pushHistory());
+      buildSwatches();
+    }
+
+    function buildSwatches() {
+      const wrap = document.getElementById("color-swatches");
+      wrap.innerHTML = "";
+      COLOR_PRESETS.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch";
+        btn.title = p.name;
+        btn.style.background = p.bg;
+        btn.style.borderColor = p.border;
+        btn.onclick = () => {
+          onEditNodeStyleField("color", p.bg);
+          onEditNodeStyleField("border", p.border);
+          onEditNodeStyleField("textColor", p.text);
+          pushHistory();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    let ghConfig = JSON.parse(localStorage.getItem("flow_gh_config") || "null") || {
+      owner: "",
+      repo: "",
+      path: "flowchart.json",
+      branch: "main",
+      token: ""
+    };
+
+    let data = {
+      title: "Workflow with Custom Styles",
+      customStyles: [
+        {
+          id: "st_purple_bevel",
+          name: "3D Purple Step",
+          shape: "process",
+          color: "#86198f",
+          border: "#4a044e",
+          textColor: "#ffffff",
+          borderWidth: 2,
+          bevel: "bevel"
+        },
+        {
+          id: "st_navy_diamond",
+          name: "Decision Diamond",
+          shape: "decision",
+          color: "#1e3a8a",
+          border: "#172554",
+          textColor: "#ffffff",
+          borderWidth: 2,
+          bevel: "bevel"
+        }
+      ],
+      nodes: [
+        { id: "n_lane", shape: "lane", x: 520, y: 30, w: 300, h: 420, text: "Review Lane", color: "#f5d0fe", border: "#d946ef", textColor: "#701a75", borderWidth: 1.5, bevel: "flat" },
+        { id: "n1", shape: "terminal", x: 60, y: 120, text: "Start Process", color: "#dbeafe", border: "#1d4ed8", textColor: "#1e3a8a", borderWidth: 2, bevel: "bevel" },
+        { id: "n2", shape: "process", x: 280, y: 120, text: "Create Record", color: "#86198f", border: "#4a044e", textColor: "#ffffff", borderWidth: 2, bevel: "bevel" },
+        { id: "n3", shape: "decision", x: 565, y: 100, text: "Data Complete?", color: "#1e3a8a", border: "#172554", textColor: "#ffffff", borderWidth: 2, bevel: "bevel" },
+        { id: "n4", shape: "chevron", x: 570, y: 280, text: "Send to Team", color: "#fde047", border: "#ca8a04", textColor: "#1f2328", borderWidth: 2, bevel: "bevel" }
+      ],
+      edges: [
+        { id: "e1", from: "n1", to: "n2", label: "", routing: "orthogonal", dash: "solid", bendX: null },
+        { id: "e2", from: "n2", to: "n3", label: "", routing: "orthogonal", dash: "solid", bendX: null },
+        { id: "e3", from: "n3", to: "n4", label: "No", routing: "orthogonal", dash: "dashed", bendX: null }
+      ]
+    };
+
+    let selectedNodes = new Set();
+    let selectedEdgeId = null;
+    let searchQuery = "";
+
+    let view = { x: 0, y: 0, scale: 1 };
+    let draggingGroup = null;
+    let groupMoved = false;
+    let draggingBend = null;
+    let connectingFrom = null;
+    let panning = null;
+
+    let history = [];
+    let historyIndex = -1;
+
+    function cloneState() {
+      return JSON.parse(JSON.stringify(data));
+    }
+
+    function pushHistory() {
+      const snapshot = cloneState();
+      if (historyIndex >= 0 && JSON.stringify(history[historyIndex]) === JSON.stringify(snapshot)) {
+        updateUndoRedoButtons();
+        return;
+      }
+      history = history.slice(0, historyIndex + 1);
+      history.push(snapshot);
+      historyIndex = history.length - 1;
+      updateUndoRedoButtons();
+    }
+
+    function undo() {
+      if (historyIndex <= 0) return;
+      historyIndex -= 1;
+      data = JSON.parse(JSON.stringify(history[historyIndex]));
+      validateSelection();
+      document.getElementById("chart-title").value = data.title || "Flowchart";
+      renderAll();
+      updateUndoRedoButtons();
+      setStatus("Undid last change.");
+    }
+
+    function redo() {
+      if (historyIndex >= history.length - 1) return;
+      historyIndex += 1;
+      data = JSON.parse(JSON.stringify(history[historyIndex]));
+      validateSelection();
+      document.getElementById("chart-title").value = data.title || "Flowchart";
+      renderAll();
+      updateUndoRedoButtons();
+      setStatus("Redid change.");
+    }
+
+    function validateSelection() {
+      const validIds = new Set(data.nodes.map((n) => n.id));
+      selectedNodes = new Set([...selectedNodes].filter((id) => validIds.has(id)));
+      if (selectedEdgeId && !data.edges.some((e) => e.id === selectedEdgeId)) {
+        selectedEdgeId = null;
+      }
+    }
+
+    function updateUndoRedoButtons() {
+      document.getElementById("undo-btn").disabled = historyIndex <= 0;
+      document.getElementById("redo-btn").disabled = historyIndex >= history.length - 1;
+    }
+
+    const stage = document.getElementById("stage");
+    const canvasWrap = document.getElementById("canvas-wrap");
+    const nodesLayer = document.getElementById("nodes-layer");
+    const edgesLayer = document.getElementById("edges-layer");
+    const tempLine = document.getElementById("temp-line");
+
+    async function loadChart() {
+      try {
+        const res = await fetch(`./flowchart.json?v=${Date.now()}`);
+        if (res.ok) {
+          const loaded = await res.json();
+          if (loaded && Array.isArray(loaded.nodes) && Array.isArray(loaded.edges)) {
+            data = {
+              customStyles: Array.isArray(loaded.customStyles) ? loaded.customStyles : (data.customStyles || []),
+              ...loaded
+            };
+          }
+        }
+      } catch (_) {}
+      document.getElementById("chart-title").value = data.title || "Flowchart";
+      history = [];
+      historyIndex = -1;
+      pushHistory();
+      renderAll();
+    }
+
+    function onSearchInput(val) {
+      searchQuery = val.trim().toLowerCase();
+      renderNodes();
+      renderEdges();
+      if (searchQuery) {
+        const count = data.nodes.filter((n) => (n.text || "").toLowerCase().includes(searchQuery)).length;
+        setStatus(`${count} matching step${count === 1 ? "" : "s"}`);
+      } else {
+        setStatus("");
+      }
+    }
+
+    function clearSearch() {
+      document.getElementById("search-input").value = "";
+      onSearchInput("");
+    }
+
+    function applyTransform() {
+      stage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+      document.getElementById("zoom-label").textContent = `${Math.round(view.scale * 100)}%`;
+    }
+
+    function changeZoom(delta) {
+      view.scale = Math.min(2, Math.max(0.4, Number((view.scale + delta).toFixed(2))));
+      applyTransform();
+    }
+
+    function resetView() {
+      view = { x: 0, y: 0, scale: 1 };
+      applyTransform();
+    }
+
+    function toStageCoords(clientX, clientY) {
+      const rect = canvasWrap.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - view.x) / view.scale,
+        y: (clientY - rect.top - view.y) / view.scale
+      };
+    }
+
+    function getShapeSize(node) {
+      const defaults = DEFAULT_SHAPE_DIMENSIONS[node.shape || "process"] || DEFAULT_SHAPE_DIMENSIONS.process;
+      return {
+        w: Number(node.w) || defaults.w,
+        h: Number(node.h) || defaults.h
+      };
+    }
+
+    function getNodeAnchors(node) {
+      const { w, h } = getShapeSize(node);
+      return {
+        left: { x: node.x, y: node.y + h / 2 },
+        right: { x: node.x + w, y: node.y + h / 2 }
+      };
+    }
+
+    function getOrthogonalStepX(a, b, edge) {
+      if (typeof edge.bendX === "number" && !Number.isNaN(edge.bendX)) {
+        return edge.bendX;
+      }
+      if (Math.abs(b.x - a.x) > 36) {
+        return (a.x + b.x) / 2;
+      }
+      const offsetX = Math.max(40, Math.abs(b.y - a.y) * 0.35);
+      return a.x + offsetX;
+    }
+
+    function renderShapeSvg(node, w, h, stroke, strokeWidth, gradId) {
+      const s = node.shape || "process";
+      const fill = node.bevel === "bevel" ? `url(#${gradId})` : (node.color || "#ffffff");
+      const filterAttr = node.bevel === "bevel" ? `filter="url(#bevelShadow)"` : "";
+
+      let shapeMarkup = "";
+      if (s === "lane") {
+        shapeMarkup = `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="4" ry="4" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" />`;
+      } else if (s === "terminal") {
+        const r = h / 2;
+        shapeMarkup = `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${r}" ry="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" ${filterAttr} />`;
+      } else if (s === "decision") {
+        const midX = w / 2;
+        const midY = h / 2;
+        const pts = `${midX},2 ${w - 2},${midY} ${midX},${h - 2} 2,${midY}`;
+        shapeMarkup = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
+      } else if (s === "io") {
+        const skew = 16;
+        const pts = `${skew + 2},2 ${w - 2},2 ${w - skew - 2},${h - 2} 2,${h - 2}`;
+        shapeMarkup = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
+      } else if (s === "document") {
+        const waveBase = h - 14;
+        const d = `M 2 2 L ${w - 2} 2 L ${w - 2} ${waveBase} Q ${w * 0.75} ${waveBase + 10}, ${w * 0.5} ${waveBase} T 2 ${waveBase} Z`;
+        shapeMarkup = `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
+      } else if (s === "database") {
+        const ry = 9;
+        const bodyTop = ry + 2;
+        const bodyHeight = h - ry * 2 - 4;
+        shapeMarkup = `
+          <path d="M 2 ${bodyTop} L 2 ${bodyTop + bodyHeight} A ${(w - 4) / 2} ${ry} 0 0 0 ${w - 2} ${bodyTop + bodyHeight} L ${w - 2} ${bodyTop}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" ${filterAttr} />
+          <ellipse cx="${w / 2}" cy="${bodyTop}" rx="${(w - 4) / 2}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" />
+        `;
+      } else if (s === "hexagon") {
+        const inset = 18;
+        const midY = h / 2;
+        const pts = `${inset},2 ${w - inset},2 ${w - 2},${midY} ${w - inset},${h - 2} ${inset},${h - 2} 2,${midY}`;
+        shapeMarkup = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
+      } else if (s === "chevron") {
+        const tip = 18;
+        const midY = h / 2;
+        const pts = `2,2 ${w - tip},2 ${w - 2},${midY} ${w - tip},${h - 2} 2,${h - 2} ${tip},${midY}`;
+        shapeMarkup = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
+      } else {
+        shapeMarkup = `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="6" ry="6" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" ${filterAttr} />`;
+      }
+
+      return `
+        <svg class="node-svg" viewBox="0 0 ${w} ${h}">
+          <defs>
+            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+              <stop offset="50%" stop-color="${node.color || "#ffffff"}" stop-opacity="1" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0.18" />
+            </linearGradient>
+            <filter id="bevelShadow" x="-10%" y="-10%" width="125%" height="125%">
+              <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.18" />
+            </filter>
+          </defs>
+          ${shapeMarkup}
+        </svg>
+      `;
+    }
+
+    function renderAll() {
+      renderCustomStylesList();
+      renderNodes();
+      renderEdges();
+      syncInspector();
+      applyTransform();
+    }
+
+    function renderCustomStylesList() {
+      const list = document.getElementById("custom-styles-list");
+      list.innerHTML = "";
+      (data.customStyles || []).forEach((st) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "style-chip";
+        chip.title = `Apply "${st.name}" (${st.shape})`;
+        chip.innerHTML = `<span class="style-dot" style="background:${st.color}; border-color:${st.border};"></span>${st.name}`;
+        chip.onclick = () => applyCustomStyleToSelection(st);
+        list.appendChild(chip);
+      });
+    }
+
+    function saveCurrentNodeAsStyle() {
+      if (selectedNodes.size !== 1) {
+        setStatus("Select one box first to save its style.");
+        return;
+      }
+      const id = [...selectedNodes][0];
+      const node = data.nodes.find((n) => n.id === id);
+      if (!node) return;
+      const name = prompt("Name for this custom style:", `${node.shape} style`);
+      if (!name || !name.trim()) return;
+
+      data.customStyles = data.customStyles || [];
+      data.customStyles.push({
+        id: "st_" + Date.now(),
+        name: name.trim(),
+        shape: node.shape || "process",
+        color: node.color || "#ffffff",
+        border: node.border || "#334155",
+        textColor: node.textColor || "#1f2328",
+        borderWidth: node.borderWidth || 2,
+        bevel: node.bevel || "flat"
+      });
+      pushHistory();
+      renderCustomStylesList();
+      setStatus(`Saved style "${name.trim()}".`);
+    }
+
+    function exportCustomStyles() {
+      const payload = {
+        type: "flowchart-custom-styles",
+        version: 1,
+        styles: data.customStyles || []
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "flowchart-styles.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("Exported custom styles to flowchart-styles.json.");
+    }
+
+    function triggerImportStyles() {
+      document.getElementById("import-styles-file").click();
+    }
+
+    function importCustomStyles(event) {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.styles) ? parsed.styles : null);
+          if (!incoming) {
+            alert("Invalid style JSON file. Expected an array or { styles: [...] }.");
+            return;
+          }
+
+          data.customStyles = data.customStyles || [];
+          const existingIds = new Set(data.customStyles.map((s) => s.id));
+          let addedCount = 0;
+
+          incoming.forEach((st) => {
+            if (!st || typeof st !== "object" || !st.name) return;
+            const styleId = st.id && !existingIds.has(st.id) ? st.id : `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            existingIds.add(styleId);
+            data.customStyles.push({
+              id: styleId,
+              name: String(st.name),
+              shape: st.shape || "process",
+              color: st.color || "#ffffff",
+              border: st.border || "#334155",
+              textColor: st.textColor || "#1f2328",
+              borderWidth: Number(st.borderWidth) || 2,
+              bevel: st.bevel === "bevel" ? "bevel" : "flat"
+            });
+            addedCount += 1;
+          });
+
+          if (addedCount > 0) {
+            pushHistory();
+            renderCustomStylesList();
+            setStatus(`Imported ${addedCount} custom style${addedCount === 1 ? "" : "s"}.`);
+          } else {
+            setStatus("No new styles found in file.");
+          }
+        } catch (err) {
+          alert(`Could not import styles: ${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function applyCustomStyleToSelection(st) {
+      if (selectedNodes.size === 0) {
+        setStatus("Select a box to apply this style.");
+        return;
+      }
+      selectedNodes.forEach((id) => {
+        const node = data.nodes.find((n) => n.id === id);
+        if (!node) return;
+        node.shape = st.shape;
+        node.color = st.color;
+        node.border = st.border;
+        node.textColor = st.textColor;
+        node.borderWidth = st.borderWidth;
+        node.bevel = st.bevel;
+      });
+      pushHistory();
+      renderAll();
+      setStatus(`Applied style "${st.name}".`);
+    }
+
+    function renderNodes() {
+      nodesLayer.innerHTML = "";
+      const hasSearch = searchQuery.length > 0;
+      const ordered = [...data.nodes].sort((a, b) => (a.shape === "lane" ? -1 : 1) - (b.shape === "lane" ? -1 : 1));
+
+      ordered.forEach((node) => {
+        const shape = node.shape || "process";
+        const { w, h } = getShapeSize(node);
+        const isSelected = selectedNodes.has(node.id);
+        const isMatch = hasSearch && (node.text || "").toLowerCase().includes(searchQuery);
+        const isDimmed = hasSearch && !isMatch;
+
+        const div = document.createElement("div");
+        div.className =
+          "node" +
+          (shape === "lane" ? " is-lane" : "") +
+          (isSelected ? " selected" : "") +
+          (isMatch ? " search-match" : "") +
+          (isDimmed ? " dimmed" : "");
+        div.dataset.id = node.id;
+        div.dataset.shape = shape;
+        div.style.left = `${node.x}px`;
+        div.style.top = `${node.y}px`;
+        div.style.width = `${w}px`;
+        div.style.height = `${h}px`;
+
+        const stroke = isSelected ? "#0969da" : (node.border || "#334155");
+        const strokeWidth = isSelected ? Math.max(2.6, node.borderWidth || 2) : (node.borderWidth || 2);
+        const gradId = `grad_${node.id}`;
+        div.innerHTML = renderShapeSvg(node, w, h, stroke, strokeWidth, gradId);
+
+        const labelDiv = document.createElement("div");
+        labelDiv.className = "node-label";
+        labelDiv.style.color = node.textColor || "#1f2328";
+        labelDiv.textContent = node.text || "";
+        div.appendChild(labelDiv);
+
+        if (shape !== "lane") {
+          const dot = document.createElement("div");
+          dot.className = "connector";
+          dot.title = "Drag to another shape to connect or reconnect an arrow";
+          dot.addEventListener("mousedown", (e) => {
+            if (!isAdmin) return;
+            e.stopPropagation();
+            connectingFrom = node.id;
+            const start = getNodeAnchors(node).right;
+            tempLine.setAttribute("x1", start.x);
+            tempLine.setAttribute("y1", start.y);
+            tempLine.setAttribute("x2", start.x);
+            tempLine.setAttribute("y2", start.y);
+            tempLine.style.display = "block";
+          });
+          div.appendChild(dot);
+        }
+
+        div.addEventListener("mousedown", (e) => {
+          if (!isAdmin || e.target.classList.contains("connector")) return;
+          e.stopPropagation();
+          selectedEdgeId = null;
+
+          if (e.shiftKey) {
+            if (selectedNodes.has(node.id)) selectedNodes.delete(node.id);
+            else selectedNodes.add(node.id);
+          } else if (!selectedNodes.has(node.id)) {
+            selectedNodes = new Set([node.id]);
+          }
+
+          const pt = toStageCoords(e.clientX, e.clientY);
+          const initialPositions = new Map();
+          selectedNodes.forEach((id) => {
+            const n = data.nodes.find((item) => item.id === id);
+            if (n) initialPositions.set(id, { x: n.x, y: n.y });
+          });
+          draggingGroup = { startPt: pt, initialPositions };
+          groupMoved = false;
+
+          renderNodes();
+          renderEdges();
+          syncInspector();
+        });
+
+        div.addEventListener("mouseup", (e) => {
+          if (!isAdmin || !connectingFrom) return;
+          e.stopPropagation();
+          if (connectingFrom !== node.id) {
+            if (selectedEdgeId) {
+              const edge = data.edges.find((ed) => ed.id === selectedEdgeId);
+              if (edge) {
+                edge.from = connectingFrom;
+                edge.to = node.id;
+                edge.bendX = null;
+                pushHistory();
+                setStatus("Line reconnected.");
+              }
+            } else {
+              const existing = data.edges.find((ed) => ed.from === connectingFrom && ed.to === node.id);
+              if (!existing) {
+                const newEdge = {
+                  id: "e_" + Date.now(),
+                  from: connectingFrom,
+                  to: node.id,
+                  label: "",
+                  routing: "orthogonal",
+                  dash: "solid",
+                  bendX: null
+                };
+                data.edges.push(newEdge);
+                selectedNodes.clear();
+                selectedEdgeId = newEdge.id;
+                pushHistory();
+                setStatus("New line added.");
+              }
+            }
+          }
+          connectingFrom = null;
+          tempLine.style.display = "none";
+          renderAll();
+        });
+
+        nodesLayer.appendChild(div);
+      });
+    }
+
+    function buildEdgePathData(a, b, edge) {
+      const routing = edge.routing || "curved";
+      if (routing === "orthogonal") {
+        const stepX = getOrthogonalStepX(a, b, edge);
+        return `M ${a.x} ${a.y} L ${stepX} ${a.y} L ${stepX} ${b.y} L ${b.x} ${b.y}`;
+      }
+      const dx = Math.max(50, Math.abs(b.x - a.x) * 0.45);
+      return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`;
+    }
+
+    function renderEdges() {
+      edgesLayer.innerHTML = "";
+      const nodeMap = Object.fromEntries(data.nodes.map((n) => [n.id, n]));
+      const hasSearch = searchQuery.length > 0;
+      const matchingIds = hasSearch
+        ? new Set(data.nodes.filter((n) => (n.text || "").toLowerCase().includes(searchQuery)).map((n) => n.id))
+        : null;
+
+      data.edges.forEach((edge) => {
+        const fromNode = nodeMap[edge.from];
+        const toNode = nodeMap[edge.to];
+        if (!fromNode || !toNode) return;
+
+        const isSelected = selectedEdgeId === edge.id;
+        const isDimmed = hasSearch && !(matchingIds.has(edge.from) && matchingIds.has(edge.to));
+        const a = getNodeAnchors(fromNode).right;
+        const b = getNodeAnchors(toNode).left;
+        const d = buildEdgePathData(a, b, edge);
+
+        const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        hit.setAttribute("d", d);
+        hit.setAttribute("class", "edge-hit");
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        path.setAttribute("class", "edge-path" + (isSelected ? " selected" : "") + (isDimmed ? " dimmed" : ""));
+        if (edge.dash === "dashed") {
+          path.setAttribute("stroke-dasharray", "7,5");
+        }
+
+        const selectEdge = (e) => {
+          if (!isAdmin) return;
+          e.stopPropagation();
+          selectedNodes.clear();
+          selectedEdgeId = edge.id;
+          renderNodes();
+          renderEdges();
+          syncInspector();
+        };
+        hit.addEventListener("mousedown", selectEdge);
+        path.addEventListener("mousedown", selectEdge);
+
+        edgesLayer.appendChild(hit);
+        edgesLayer.appendChild(path);
+
+        if (edge.label) {
+          const stepX = (edge.routing || "curved") === "orthogonal" ? getOrthogonalStepX(a, b, edge) : (a.x + b.x) / 2;
+          const mx = stepX;
+          const my = (a.y + b.y) / 2;
+          const textEl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          textEl.setAttribute("x", mx);
+          textEl.setAttribute("y", my);
+          textEl.setAttribute("class", "edge-label-text");
+          textEl.textContent = edge.label;
+
+          const padX = 8;
+          const estW = Math.max(24, edge.label.length * 6.5 + padX * 2);
+          const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          bg.setAttribute("x", mx - estW / 2);
+          bg.setAttribute("y", my - 10);
+          bg.setAttribute("width", estW);
+          bg.setAttribute("height", 20);
+          bg.setAttribute("class", "edge-label-bg");
+
+          edgesLayer.appendChild(bg);
+          edgesLayer.appendChild(textEl);
+        }
+
+        if (isAdmin && isSelected && (edge.routing || "curved") === "orthogonal") {
+          const stepX = getOrthogonalStepX(a, b, edge);
+          const midY = (a.y + b.y) / 2;
+          const handle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          handle.setAttribute("cx", stepX);
+          handle.setAttribute("cy", midY);
+          handle.setAttribute("r", 6.5);
+          handle.setAttribute("class", "bend-handle");
+          handle.addEventListener("mousedown", (e) => {
+            e.stopPropagation();
+            draggingBend = { edgeId: edge.id, moved: false };
+          });
+          edgesLayer.appendChild(handle);
+        }
+      });
+    }
+
+    function resetEdgeBend() {
+      if (!selectedEdgeId) return;
+      const edge = data.edges.find((e) => e.id === selectedEdgeId);
+      if (!edge) return;
+      edge.bendX = null;
+      pushHistory();
+      renderEdges();
+      setStatus("Step bend reset to center.");
+    }
+
+    function exportPng() {
+      if (!data.nodes.length) return;
+      const padding = 48;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+      data.nodes.forEach((n) => {
+        const { w, h } = getShapeSize(n);
+        minX = Math.min(minX, n.x);
+        minY = Math.min(minY, n.y);
+        maxX = Math.max(maxX, n.x + w);
+        maxY = Math.max(maxY, n.y + h);
+      });
+
+      const width = Math.max(400, maxX - minX + padding * 2);
+      const height = Math.max(260, maxY - minY + padding * 2);
+      const offsetX = padding - minX;
+      const offsetY = padding - minY;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(2, 2);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = "#1f2328";
+      ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
+      ctx.fillText(data.title || "Flowchart", 20, 26);
+
+      const orderedNodes = [...data.nodes].sort((a, b) => (a.shape === "lane" ? -1 : 1) - (b.shape === "lane" ? -1 : 1));
+      orderedNodes.forEach((n) => {
+        const { w, h } = getShapeSize(n);
+        const x = n.x + offsetX;
+        const y = n.y + offsetY;
+        const shape = n.shape || "process";
+
+        ctx.fillStyle = n.color || "#ffffff";
+        ctx.strokeStyle = n.border || "#334155";
+        ctx.lineWidth = n.borderWidth || 2;
+        ctx.beginPath();
+
+        if (shape === "terminal") {
+          ctx.roundRect(x, y, w, h, h / 2);
+        } else if (shape === "decision") {
+          ctx.moveTo(x + w / 2, y);
+          ctx.lineTo(x + w, y + h / 2);
+          ctx.lineTo(x + w / 2, y + h);
+          ctx.lineTo(x, y + h / 2);
+          ctx.closePath();
+        } else if (shape === "io") {
+          const skew = 16;
+          ctx.moveTo(x + skew, y);
+          ctx.lineTo(x + w, y);
+          ctx.lineTo(x + w - skew, y + h);
+          ctx.lineTo(x, y + h);
+          ctx.closePath();
+        } else if (shape === "hexagon") {
+          const inset = 18;
+          ctx.moveTo(x + inset, y);
+          ctx.lineTo(x + w - inset, y);
+          ctx.lineTo(x + w, y + h / 2);
+          ctx.lineTo(x + w - inset, y + h);
+          ctx.lineTo(x + inset, y + h);
+          ctx.lineTo(x, y + h / 2);
+          ctx.closePath();
+        } else if (shape === "chevron") {
+          const tip = 18;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + w - tip, y);
+          ctx.lineTo(x + w, y + h / 2);
+          ctx.lineTo(x + w - tip, y + h);
+          ctx.lineTo(x, y + h);
+          ctx.lineTo(x + tip, y + h / 2);
+          ctx.closePath();
+        } else {
+          ctx.roundRect(x, y, w, h, 6);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = n.textColor || "#1f2328";
+        ctx.font = shape === "lane" ? "bold 13.5px system-ui, -apple-system, sans-serif" : "500 13px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = shape === "lane" ? "top" : "middle";
+        const textY = shape === "lane" ? y + 10 : y + h / 2;
+        ctx.fillText(n.text || "", x + w / 2, textY, w - 28);
+        ctx.textAlign = "start";
+        ctx.textBaseline = "alphabetic";
+      });
+
+      const nodeMap = Object.fromEntries(data.nodes.map((n) => [n.id, n]));
+      data.edges.forEach((edge) => {
+        const fromNode = nodeMap[edge.from];
+        const toNode = nodeMap[edge.to];
+        if (!fromNode || !toNode) return;
+        const sizeA = getShapeSize(fromNode);
+        const sizeB = getShapeSize(toNode);
+        const a = { x: fromNode.x + sizeA.w + offsetX, y: fromNode.y + sizeA.h / 2 + offsetY };
+        const b = { x: toNode.x + offsetX, y: toNode.y + sizeB.h / 2 + offsetY };
+        const adjustedEdge = typeof edge.bendX === "number" ? { ...edge, bendX: edge.bendX + offsetX } : edge;
+
+        ctx.save();
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2.2;
+        if (edge.dash === "dashed") ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        if (edge.routing === "orthogonal") {
+          const stepX = getOrthogonalStepX(a, b, adjustedEdge);
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(stepX, a.y);
+          ctx.lineTo(stepX, b.y);
+          ctx.lineTo(b.x, b.y);
+        } else {
+          const dx = Math.max(40, Math.abs(b.x - a.x) * 0.45);
+          ctx.moveTo(a.x, a.y);
+          ctx.bezierCurveTo(a.x + dx, a.y, b.x - dx, b.y, b.x, b.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      const link = document.createElement("a");
+      link.download = `${(data.title || "flowchart").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      setStatus("Exported PNG image.");
+    }
+
+    canvasWrap.addEventListener("mousedown", (e) => {
+      if (e.target === canvasWrap || e.target === stage || e.target === edgesLayer || e.target.id === "edges-svg" || e.target.id === "nodes-layer") {
+        if (isAdmin) {
+          selectedNodes.clear();
+          selectedEdgeId = null;
+          renderNodes();
+          renderEdges();
+          syncInspector();
+        }
+        panning = { startX: e.clientX - view.x, startY: e.clientY - view.y };
+        canvasWrap.classList.add("panning");
+      }
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (draggingBend) {
+        const edge = data.edges.find((ed) => ed.id === draggingBend.edgeId);
+        if (edge) {
+          const pt = toStageCoords(e.clientX, e.clientY);
+          edge.bendX = Math.round(pt.x);
+          draggingBend.moved = true;
+          renderEdges();
+        }
+      } else if (draggingGroup) {
+        const pt = toStageCoords(e.clientX, e.clientY);
+        const dx = pt.x - draggingGroup.startPt.x;
+        const dy = pt.y - draggingGroup.startPt.y;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) groupMoved = true;
+
+        draggingGroup.initialPositions.forEach((orig, id) => {
+          const node = data.nodes.find((n) => n.id === id);
+          if (!node) return;
+          node.x = Math.max(0, Math.round(orig.x + dx));
+          node.y = Math.max(0, Math.round(orig.y + dy));
+          const el = document.querySelector(`.node[data-id="${id}"]`);
+          if (el) {
+            el.style.left = `${node.x}px`;
+            el.style.top = `${node.y}px`;
+          }
+        });
+        renderEdges();
+      } else if (connectingFrom) {
+        const pt = toStageCoords(e.clientX, e.clientY);
+        tempLine.setAttribute("x2", pt.x);
+        tempLine.setAttribute("y2", pt.y);
+      } else if (panning) {
+        view.x = e.clientX - panning.startX;
+        view.y = e.clientY - panning.startY;
+        applyTransform();
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (draggingBend) {
+        if (draggingBend.moved) pushHistory();
+        draggingBend = null;
+      }
+      if (draggingGroup) {
+        if (groupMoved) pushHistory();
+        draggingGroup = null;
+        groupMoved = false;
+      }
+      if (connectingFrom) {
+        connectingFrom = null;
+        tempLine.style.display = "none";
+      }
+      if (panning) {
+        panning = null;
+        canvasWrap.classList.remove("panning");
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!isAdmin) return;
+      const tag = document.activeElement?.tagName;
+      const typingInField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (!typingInField && (e.key === "Delete" || e.key === "Backspace") && (selectedNodes.size > 0 || selectedEdgeId)) {
+        e.preventDefault();
+        deleteSelected();
+      }
+    });
+
+    const DEFAULT_LABELS = {
+      process: "Process Step",
+      decision: "Condition?",
+      terminal: "Start / End",
+      io: "Input / Output",
+      document: "Document",
+      database: "Database",
+      hexagon: "Preparation",
+      chevron: "Workflow Step",
+      lane: "Swimlane / Zone"
+    };
+
+    function addNode(shape = "process") {
+      const id = "n_" + Date.now();
+      const offset = (data.nodes.length % 6) * 28;
+      const dims = DEFAULT_SHAPE_DIMENSIONS[shape] || DEFAULT_SHAPE_DIMENSIONS.process;
+      data.nodes.push({
+        id,
+        shape,
+        x: 180 + offset,
+        y: 140 + offset,
+        w: dims.w,
+        h: dims.h,
+        text: DEFAULT_LABELS[shape] || "New Step",
+        color: shape === "lane" ? "#f5d0fe" : "#ffffff",
+        border: shape === "lane" ? "#d946ef" : "#334155",
+        textColor: shape === "lane" ? "#701a75" : "#1f2328",
+        borderWidth: shape === "lane" ? 1.5 : 2,
+        bevel: "flat"
+      });
+      selectedEdgeId = null;
+      selectedNodes = new Set([id]);
+      pushHistory();
+      renderAll();
+    }
+
+    function deleteSelected() {
+      if (selectedEdgeId) {
+        data.edges = data.edges.filter((e) => e.id !== selectedEdgeId);
+        selectedEdgeId = null;
+        setStatus("Line deleted.");
+      } else if (selectedNodes.size > 0) {
+        data.nodes = data.nodes.filter((n) => !selectedNodes.has(n.id));
+        data.edges = data.edges.filter((e) => !selectedNodes.has(e.from) && !selectedNodes.has(e.to));
+        selectedNodes.clear();
+        setStatus("Shape(s) deleted.");
+      }
+      pushHistory();
+      renderAll();
+    }
+
+    function getTargetNodesForLayout() {
+      if (selectedNodes.size >= 2) {
+        return data.nodes.filter((n) => selectedNodes.has(n.id));
+      }
+      return data.nodes.filter((n) => n.shape !== "lane");
+    }
+
+    function alignBoxes(axis) {
+      const targets = getTargetNodesForLayout();
+      if (targets.length < 2) return;
+      if (axis === "left") {
+        const minX = Math.min(...targets.map((n) => n.x));
+        targets.forEach((n) => { n.x = minX; });
+        setStatus("Aligned shapes to left edge.");
+      } else if (axis === "top") {
+        const minY = Math.min(...targets.map((n) => n.y));
+        targets.forEach((n) => { n.y = minY; });
+        setStatus("Aligned shapes to top edge.");
+      }
+      pushHistory();
+      renderAll();
+    }
+
+    function spaceBoxesEvenly() {
+      const targets = getTargetNodesForLayout();
+      if (targets.length < 3) {
+        setStatus("Select or have at least 3 shapes to space evenly.");
+        return;
+      }
+      const sorted = [...targets].sort((a, b) => a.x - b.x || a.y - b.y);
+      const first = sorted[0];
+      const last = sorted[sorted.length - 1];
+      const stepX = (last.x - first.x) / (sorted.length - 1);
+      const stepY = (last.y - first.y) / (sorted.length - 1);
+
+      sorted.forEach((node, idx) => {
+        if (idx === 0 || idx === sorted.length - 1) return;
+        node.x = Math.round(first.x + stepX * idx);
+        node.y = Math.round(first.y + stepY * idx);
+      });
+      pushHistory();
+      renderAll();
+      setStatus("Spaced shapes evenly.");
+    }
+
+    function syncInspector() {
+      const empty = document.getElementById("inspector-empty");
+      const nodeForm = document.getElementById("node-form");
+      const edgeForm = document.getElementById("edge-form");
+      const shapeField = document.getElementById("shape-field");
+      const textField = document.getElementById("text-field");
+      const sizeField = document.getElementById("size-field");
+
+      empty.style.display = "none";
+      nodeForm.style.display = "none";
+      edgeForm.style.display = "none";
+
+      if (selectedEdgeId) {
+        const edge = data.edges.find((e) => e.id === selectedEdgeId);
+        if (!edge) return;
+        edgeForm.style.display = "block";
+        const fromSelect = document.getElementById("edit-edge-from");
+        const toSelect = document.getElementById("edit-edge-to");
+        const optionsHtml = data.nodes
+          .filter((n) => n.shape !== "lane")
+          .map((n) => `<option value="${n.id}">${n.text.replace(/</g, "&lt;")}</option>`)
+          .join("");
+        fromSelect.innerHTML = optionsHtml;
+        toSelect.innerHTML = optionsHtml;
+        fromSelect.value = edge.from;
+        toSelect.value = edge.to;
+        const routing = edge.routing || "curved";
+        document.getElementById("edit-edge-routing").value = routing;
+        document.getElementById("bend-reset-field").style.display = routing === "orthogonal" ? "block" : "none";
+        document.getElementById("edit-edge-dash").value = edge.dash || "solid";
+        document.getElementById("edit-edge-label").value = edge.label || "";
+        return;
+      }
+
+      if (selectedNodes.size === 1) {
+        const id = [...selectedNodes][0];
+        const node = data.nodes.find((n) => n.id === id);
+        if (!node) return;
+        const { w, h } = getShapeSize(node);
+        nodeForm.style.display = "block";
+        shapeField.style.display = "block";
+        textField.style.display = "block";
+        sizeField.style.display = "grid";
+
+        document.getElementById("edit-node-shape").value = node.shape || "process";
+        document.getElementById("edit-node-text").value = node.text || "";
+        document.getElementById("edit-node-w").value = w;
+        document.getElementById("edit-node-h").value = h;
+        document.getElementById("edit-node-color").value = node.color || "#ffffff";
+        document.getElementById("edit-node-border").value = node.border || "#334155";
+        document.getElementById("edit-node-text-color").value = node.textColor || "#1f2328";
+        document.getElementById("edit-node-border-w").value = String(node.borderWidth || 2);
+        document.getElementById("edit-node-bevel").value = node.bevel || "flat";
+        return;
+      }
+
+      if (selectedNodes.size > 1) {
+        nodeForm.style.display = "block";
+        shapeField.style.display = "none";
+        textField.style.display = "none";
+        sizeField.style.display = "none";
+        setStatus(`${selectedNodes.size} shapes selected`);
+        return;
+      }
+
+      empty.style.display = "block";
+    }
+
+    let textDebounceTimer = null;
+    function scheduleTextHistory() {
+      clearTimeout(textDebounceTimer);
+      textDebounceTimer = setTimeout(() => pushHistory(), 350);
+    }
+
+    function onEditNodeShape(newShape) {
+      if (selectedNodes.size !== 1) return;
+      const id = [...selectedNodes][0];
+      const node = data.nodes.find((n) => n.id === id);
+      if (!node) return;
+      const dims = DEFAULT_SHAPE_DIMENSIONS[newShape] || DEFAULT_SHAPE_DIMENSIONS.process;
+      node.shape = newShape;
+      node.w = dims.w;
+      node.h = dims.h;
+      pushHistory();
+      renderAll();
+    }
+
+    function onEditNodeText(val) {
+      if (selectedNodes.size !== 1) return;
+      const id = [...selectedNodes][0];
+      const node = data.nodes.find((n) => n.id === id);
+      if (!node) return;
+      node.text = val;
+      const el = document.querySelector(`.node[data-id="${id}"] .node-label`);
+      if (el) el.textContent = val;
+      scheduleTextHistory();
+    }
+
+    function onEditNodeSize() {
+      if (selectedNodes.size !== 1) return;
+      const id = [...selectedNodes][0];
+      const node = data.nodes.find((n) => n.id === id);
+      if (!node) return;
+      node.w = Math.max(60, Number(document.getElementById("edit-node-w").value) || 176);
+      node.h = Math.max(40, Number(document.getElementById("edit-node-h").value) || 62);
+      pushHistory();
+      renderAll();
+    }
+
+    function onEditNodeStyleField(prop, val) {
+      if (selectedNodes.size === 0) return;
+      selectedNodes.forEach((id) => {
+        const node = data.nodes.find((n) => n.id === id);
+        if (node) node[prop] = val;
+      });
+      if (selectedNodes.size === 1) {
+        const node = data.nodes.find((n) => n.id === [...selectedNodes][0]);
+        if (node) {
+          document.getElementById("edit-node-color").value = node.color || "#ffffff";
+          document.getElementById("edit-node-border").value = node.border || "#334155";
+          document.getElementById("edit-node-text-color").value = node.textColor || "#1f2328";
+        }
+      }
+      renderNodes();
+    }
+
+    function onReconnectEdge(endpoint, newNodeId) {
+      if (!selectedEdgeId) return;
+      const edge = data.edges.find((e) => e.id === selectedEdgeId);
+      if (!edge || !newNodeId) return;
+      if (endpoint === "from" && newNodeId !== edge.to) {
+        edge.from = newNodeId;
+        edge.bendX = null;
+      } else if (endpoint === "to" && newNodeId !== edge.from) {
+        edge.to = newNodeId;
+        edge.bendX = null;
+      } else {
+        syncInspector();
+        return;
+      }
+      pushHistory();
+      renderEdges();
+      setStatus("Line connection updated.");
+    }
+
+    function onEditEdgeProp(prop, val) {
+      if (!selectedEdgeId) return;
+      const edge = data.edges.find((e) => e.id === selectedEdgeId);
+      if (!edge) return;
+      edge[prop] = val;
+      if (prop === "routing") {
+        document.getElementById("bend-reset-field").style.display = val === "orthogonal" ? "block" : "none";
+      }
+      renderEdges();
+      if (prop === "label") scheduleTextHistory();
+    }
+
+    function openPublishSettings() {
+      const owner = prompt("GitHub Username or Org:", ghConfig.owner) ?? ghConfig.owner;
+      const repo = prompt("GitHub Repository Name:", ghConfig.repo) ?? ghConfig.repo;
+      const path = prompt("File path in repo (default flowchart.json):", ghConfig.path || "flowchart.json") ?? "flowchart.json";
+      const branch = prompt("Branch (default main):", ghConfig.branch || "main") ?? "main";
+      const token = prompt("Fine-grained GitHub Token (Contents Read/Write for this repo only):", ghConfig.token) ?? ghConfig.token;
+
+      ghConfig = { owner: owner.trim(), repo: repo.trim(), path: path.trim(), branch: branch.trim(), token: token.trim() };
+      localStorage.setItem("flow_gh_config", JSON.stringify(ghConfig));
+      setStatus("GitHub settings saved in this browser.");
+    }
+
+    function setStatus(msg) {
+      document.getElementById("status-msg").textContent = msg;
+    }
+
+    async function publishChart() {
+      data.title = document.getElementById("chart-title").value.trim() || "Flowchart";
+      pushHistory();
+      const jsonText = JSON.stringify(data, null, 2);
+
+      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+        setStatus("Publishing to GitHub...");
+        const apiUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${ghConfig.path}`;
+        const headers = {
+          "Authorization": `Bearer ${ghConfig.token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        };
+
+        try {
+          let sha;
+          const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghConfig.branch)}`, { headers });
+          if (getRes.ok) {
+            const existingFile = await getRes.json();
+            sha = existingFile.sha;
+          }
+
+          const contentBase64 = btoa(unescape(encodeURIComponent(jsonText)));
+          const putRes = await fetch(apiUrl, {
+            method: "PUT",
+            headers,
+            body: JSON.stringify({
+              message: `Update flowchart: ${data.title}`,
+              content: contentBase64,
+              branch: ghConfig.branch,
+              ...(sha ? { sha } : {})
+            })
+          });
+
+          if (!putRes.ok) {
+            const err = await putRes.json().catch(() => ({}));
+            throw new Error(err.message || `HTTP ${putRes.status}`);
+          }
+          setStatus("Published! Live site will refresh shortly.");
+          return;
+        } catch (err) {
+          setStatus(`GitHub publish failed (${err.message}). Downloading file instead.`);
+        }
+      }
+
+      const blob = new Blob([jsonText], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "flowchart.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("Downloaded flowchart.json. Place it next to index.html to update.");
+    }
+
+    loadChart();
+  </script>
+</body>
+</html>
