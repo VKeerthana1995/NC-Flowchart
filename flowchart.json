@@ -1,0 +1,132 @@
+{
+  "title": "Workflow with Custom Styles",
+  "customStyles": [
+    {
+      "id": "st_purple_bevel",
+      "name": "3D Purple Step",
+      "shape": "process",
+      "color": "#86198f",
+      "border": "#4a044e",
+      "textColor": "#ffffff",
+      "borderWidth": 2,
+      "bevel": "bevel"
+    },
+    {
+      "id": "st_navy_diamond",
+      "name": "Decision Diamond",
+      "shape": "decision",
+      "color": "#1e3a8a",
+      "border": "#172554",
+      "textColor": "#ffffff",
+      "borderWidth": 2,
+      "bevel": "bevel"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n_lane",
+      "shape": "lane",
+      "x": 520,
+      "y": 30,
+      "w": 300,
+      "h": 420,
+      "text": "Review Lane",
+      "color": "#f5d0fe",
+      "border": "#d946ef",
+      "textColor": "#701a75",
+      "borderWidth": 1.5,
+      "bevel": "flat"
+    },
+    {
+      "id": "n1",
+      "shape": "terminal",
+      "x": 60,
+      "y": 120,
+      "text": "Start Process",
+      "color": "#dbeafe",
+      "border": "#1d4ed8",
+      "textColor": "#1e3a8a",
+      "borderWidth": 2,
+      "bevel": "bevel"
+    },
+    {
+      "id": "n2",
+      "shape": "process",
+      "x": 280,
+      "y": 120,
+      "text": "Create Record",
+      "color": "#86198f",
+      "border": "#4a044e",
+      "textColor": "#ffffff",
+      "borderWidth": 2,
+      "bevel": "bevel"
+    },
+    {
+      "id": "n3",
+      "shape": "decision",
+      "x": 565,
+      "y": 100,
+      "text": "Data Complete?",
+      "color": "#1e3a8a",
+      "border": "#172554",
+      "textColor": "#ffffff",
+      "borderWidth": 2,
+      "bevel": "bevel"
+    },
+    {
+      "id": "n4",
+      "shape": "chevron",
+      "x": 570,
+      "y": 280,
+      "text": "Send to Team",
+      "color": "#fde047",
+      "border": "#ca8a04",
+      "textColor": "#1f2328",
+      "borderWidth": 2,
+      "bevel": "bevel"
+    },
+    {
+      "id": "n_1797499265737",
+      "shape": "decision",
+      "x": 320,
+      "y": 280,
+      "w": 184,
+      "h": 102,
+      "text": "Condition?",
+      "color": "#ffffff",
+      "border": "#334155",
+      "textColor": "#1f2328",
+      "borderWidth": 2,
+      "bevel": "flat"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "n1",
+      "to": "n2",
+      "label": "",
+      "routing": "orthogonal",
+      "dash": "solid",
+      "bendX": null
+    },
+    {
+      "id": "e2",
+      "from": "n2",
+      "to": "n3",
+      "label": "",
+      "routing": "orthogonal",
+      "dash": "solid",
+      "bendX": null
+    },
+    {
+      "id": "e3",
+      "from": "n3",
+      "to": "n4",
+      "label": "No",
+      "routing": "orthogonal",
+      "dash": "dashed",
+      "bendX": null
+    }
+  ]
+}
