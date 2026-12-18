@@ -107,11 +107,11 @@
       "w": 184,
       "h": 102,
       "text": "Condition?",
-      "color": "#e2e8f0",
-      "border": "#475569",
-      "textColor": "#0f172a",
+      "color": "#dcfce7",
+      "border": "#16a34a",
+      "textColor": "#14532d",
       "borderWidth": 2,
-      "bevel": "flat"
+      "bevel": "bevel"
     }
   ],
   "edges": [
