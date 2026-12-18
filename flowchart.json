@@ -1,5 +1,4 @@
 {
-  "title": "Workflow with Custom Styles",
   "customStyles": [
     {
       "id": "st_purple_bevel",
@@ -22,6 +21,7 @@
       "bevel": "bevel"
     }
   ],
+  "title": "Workflow with Custom Styles",
   "nodes": [
     {
       "id": "n_lane",
