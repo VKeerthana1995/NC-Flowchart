@@ -87,12 +87,26 @@
     },
     {
       "id": "n_1797499265737",
-      "shape": "decision",
+      "shape": "hexagon",
       "x": 320,
       "y": 280,
-      "w": 184,
-      "h": 102,
+      "w": 180,
+      "h": 68,
       "text": "Condition?",
+      "color": "#fef3c7",
+      "border": "#b45309",
+      "textColor": "#78350f",
+      "borderWidth": 2,
+      "bevel": "flat"
+    },
+    {
+      "id": "n_1797591538269",
+      "shape": "chevron",
+      "x": 230,
+      "y": 31,
+      "w": 184,
+      "h": 60,
+      "text": "Workflow Step",
       "color": "#ffffff",
       "border": "#334155",
       "textColor": "#1f2328",
@@ -126,6 +140,15 @@
       "label": "No",
       "routing": "orthogonal",
       "dash": "dashed",
+      "bendX": null
+    },
+    {
+      "id": "e_1797591555934",
+      "from": "n_1797591538269",
+      "to": "n3",
+      "label": "",
+      "routing": "orthogonal",
+      "dash": "solid",
       "bendX": null
     }
   ]
