@@ -88,8 +88,8 @@
     {
       "id": "n_1797499265737",
       "shape": "decision",
-      "x": 311,
-      "y": 282,
+      "x": 80,
+      "y": 170,
       "w": 184,
       "h": 102,
       "text": "Condition?",
@@ -112,6 +112,48 @@
       "textColor": "#14532d",
       "borderWidth": 2,
       "bevel": "bevel"
+    },
+    {
+      "id": "n_1797593670327",
+      "shape": "process",
+      "x": 228,
+      "y": 188,
+      "w": 176,
+      "h": 60,
+      "text": "Process",
+      "color": "#ffffff",
+      "border": "#475569",
+      "textColor": "#0f172a",
+      "borderWidth": 2,
+      "bevel": "flat"
+    },
+    {
+      "id": "n_1797593672777",
+      "shape": "process",
+      "x": 0,
+      "y": 0,
+      "w": 176,
+      "h": 60,
+      "text": "Process",
+      "color": "#ffffff",
+      "border": "#475569",
+      "textColor": "#0f172a",
+      "borderWidth": 2,
+      "bevel": "flat"
+    },
+    {
+      "id": "n_1797593681927",
+      "shape": "terminal",
+      "x": 0,
+      "y": 0,
+      "w": 172,
+      "h": 54,
+      "text": "Swimlane",
+      "color": "#e2e8f0",
+      "border": "#475569",
+      "textColor": "#0f172a",
+      "borderWidth": 1.5,
+      "bevel": "flat"
     }
   ],
   "edges": [
