@@ -92,7 +92,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 240px;
+      max-width: 260px;
     }
 
     .search-wrap {
@@ -180,7 +180,7 @@
 
     #palette {
       display: none;
-      width: 172px;
+      width: 176px;
       background: var(--surface);
       border-right: 1px solid var(--border);
       padding: 12px;
@@ -582,12 +582,15 @@
       </div>
 
       <div>
-        <div class="palette-group-title">Arrange</div>
+        <div class="palette-group-title">Arrange &amp; Import</div>
         <div class="palette-actions">
           <button onclick="alignBoxes('left')">Align Left</button>
           <button onclick="alignBoxes('top')">Align Top</button>
           <button onclick="spaceBoxesEvenly()">Space Evenly</button>
+          <button type="button" onclick="triggerChartImport()">Import Chart</button>
+          <button type="button" onclick="downloadSampleCsv()">Sample CSV</button>
           <button class="danger" onclick="deleteSelected()">Delete Selected</button>
+          <input type="file" id="import-chart-file" accept=".xlsx,.xls,.csv,.tsv,.txt,.md,.json,.docx,.pdf" style="display:none;" onchange="handleChartImport(event)" />
         </div>
       </div>
     </aside>
@@ -784,6 +787,7 @@
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script>
     const DEFAULT_SHAPE_DIMENSIONS = {
       process: { w: 176, h: 60 },
@@ -1510,6 +1514,231 @@
       e[p] = v;
       if (p === "routing") document.getElementById("bend-reset-field").style.display = v === "orthogonal" ? "block" : "none";
       renderEdges();
+    }
+
+    function triggerChartImport() {
+      if (!isAdmin) return;
+      document.getElementById("import-chart-file").click();
+    }
+
+    function downloadSampleCsv() {
+      const sample = [
+        "id,text,shape,next,lane",
+        "start,Start Process,terminal,step1,Intake",
+        "step1,Create Record,process,check1,Intake",
+        'check1,Data Complete?,decision,"step2:Yes,fix1:No",Review Lane',
+        "fix1,Send to Team,chevron,check1,Review Lane",
+        "step2,Done,terminal,,Review Lane"
+      ].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([sample], { type: "text/csv" }));
+      a.download = "flowchart-template.csv";
+      a.click();
+    }
+
+    async function handleChartImport(e) {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file || !isAdmin) return;
+
+      const ext = file.name.split(".").pop().toLowerCase();
+      setStatus(`Importing ${file.name}...`);
+
+      try {
+        if (ext === "json") {
+          const parsed = JSON.parse(await file.text());
+          if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges)) {
+            throw new Error("JSON must contain nodes and edges arrays.");
+          }
+          data = { ...data, ...parsed };
+        } else if (ext === "xlsx" || ext === "xls") {
+          if (typeof XLSX === "undefined") {
+            throw new Error("SheetJS failed to load. Check your connection or import as CSV.");
+          }
+          const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+          const firstSheetName = workbook.SheetNames[0];
+          if (!firstSheetName) throw new Error("Workbook has no sheets.");
+          const csvText = XLSX.utils.sheet_to_csv(workbook.Sheets[firstSheetName]);
+          buildChartFromCsv(csvText, ",");
+        } else if (ext === "csv" || ext === "tsv") {
+          buildChartFromCsv(await file.text(), ext === "tsv" ? "\t" : ",");
+        } else if (ext === "docx") {
+          const text = await extractDocxText(await file.arrayBuffer());
+          buildChartFromText(text, file.name.replace(/\.docx$/i, ""));
+        } else if (ext === "pdf") {
+          const text = await extractPdfText(await file.arrayBuffer());
+          buildChartFromText(text, file.name.replace(/\.pdf$/i, ""));
+        } else {
+          buildChartFromText(await file.text(), file.name.replace(/\.[^.]+$/, ""));
+        }
+
+        selectedNodes.clear();
+        selectedEdgeId = null;
+        document.getElementById("chart-title").value = data.title || "Flowchart";
+        pushHistory();
+        renderAll();
+        fitToScreen();
+        setStatus(`Imported ${file.name}. Edit, then click Publish.`);
+      } catch (err) {
+        setStatus(`Import failed: ${err.message}`);
+        alert(`Could not import ${file.name}: ${err.message}`);
+      }
+    }
+
+    function splitCsvLine(line, delim) {
+      const out = [];
+      let cur = "", inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQuotes = !inQuotes; continue; }
+        if (ch === delim && !inQuotes) { out.push(cur.trim()); cur = ""; continue; }
+        cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function buildChartFromCsv(raw, delim) {
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) throw new Error("Spreadsheet needs a header row and at least one row.");
+
+      const headers = splitCsvLine(lines[0], delim).map((h) => h.toLowerCase());
+      const idx = (name) => headers.indexOf(name);
+      const idCol = idx("id"), textCol = idx("text") >= 0 ? idx("text") : idx("label");
+      const shapeCol = idx("shape"), nextCol = idx("next"), laneCol = idx("lane");
+
+      const nodes = [];
+      const edges = [];
+      const lanes = new Map();
+      const idByKey = new Map();
+
+      lines.slice(1).forEach((line, i) => {
+        const cols = splitCsvLine(line, delim);
+        const rawId = (idCol >= 0 ? cols[idCol] : "") || `step_${i + 1}`;
+        const text = (textCol >= 0 ? cols[textCol] : "") || rawId;
+        const shape = (shapeCol >= 0 && DEFAULT_SHAPE_DIMENSIONS[cols[shapeCol]]) ? cols[shapeCol] : "process";
+        const laneName = laneCol >= 0 ? cols[laneCol] : "";
+        const dims = DEFAULT_SHAPE_DIMENSIONS[shape];
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const nodeId = "n_" + i + "_" + Date.now().toString(36);
+
+        idByKey.set(rawId, nodeId);
+        nodes.push({
+          id: nodeId,
+          shape,
+          x: 80 + col * 260,
+          y: 90 + row * 170,
+          w: dims.w,
+          h: dims.h,
+          text,
+          color: shape === "decision" ? "#fef3c7" : shape === "terminal" ? "#dbeafe" : "#ffffff",
+          border: shape === "decision" ? "#d97706" : shape === "terminal" ? "#2563eb" : "#475569",
+          textColor: "#0f172a",
+          borderWidth: 2,
+          bevel: "flat"
+        });
+
+        if (laneName) {
+          if (!lanes.has(laneName)) lanes.set(laneName, []);
+          lanes.get(laneName).push(nodes[nodes.length - 1]);
+        }
+      });
+
+      lines.slice(1).forEach((line, i) => {
+        const cols = splitCsvLine(line, delim);
+        const rawId = (idCol >= 0 ? cols[idCol] : "") || `step_${i + 1}`;
+        const fromId = idByKey.get(rawId);
+        const nextVal = nextCol >= 0 ? cols[nextCol] : "";
+        if (!nextVal) return;
+        nextVal.split(/[;,]/).map((s) => s.trim()).filter(Boolean).forEach((token, k) => {
+          const [targetKey, label = ""] = token.split(":").map((s) => s.trim());
+          const toId = idByKey.get(targetKey);
+          if (fromId && toId) {
+            edges.push({ id: `e_${i}_${k}_${Date.now().toString(36)}`, from: fromId, to: toId, label, routing: "orthogonal", dash: label ? "dashed" : "solid", bend: null });
+          }
+        });
+      });
+
+      let laneIdx = 0;
+      lanes.forEach((group, name) => {
+        const minX = Math.min(...group.map((n) => n.x)) - 24;
+        const minY = Math.min(...group.map((n) => n.y)) - 42;
+        const maxX = Math.max(...group.map((n) => n.x + n.w)) + 24;
+        const maxY = Math.max(...group.map((n) => n.y + n.h)) + 24;
+        nodes.unshift({
+          id: `lane_${laneIdx++}_${Date.now().toString(36)}`,
+          shape: "lane",
+          x: minX, y: minY, w: maxX - minX, h: maxY - minY,
+          text: name, color: "#fdf4ff", border: "#d946ef", textColor: "#701a75", borderWidth: 1.5, bevel: "flat"
+        });
+      });
+
+      data.nodes = nodes;
+      data.edges = edges;
+    }
+
+    function buildChartFromText(rawText, title) {
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.replace(/^\s*[\d]+[.)]\s*|^[-*•]\s*/, "").trim())
+        .filter((l) => l.length > 1);
+      if (!lines.length) throw new Error("No readable flowchart steps found in file.");
+
+      const steps = [];
+      lines.forEach((line) => {
+        line.split(/\s*(?:->|→|=>)\s*/).forEach((part) => {
+          const clean = part.trim();
+          if (clean) steps.push(clean);
+        });
+      });
+
+      const nodes = steps.map((text, i) => {
+        const isDecision = text.endsWith("?");
+        const isEnd = i === 0 || i === steps.length - 1;
+        const shape = isDecision ? "decision" : isEnd ? "terminal" : "process";
+        const dims = DEFAULT_SHAPE_DIMENSIONS[shape];
+        return {
+          id: `n_${i}_${Date.now().toString(36)}`,
+          shape,
+          x: 100 + (i % 3) * 260,
+          y: 100 + Math.floor(i / 3) * 170,
+          w: dims.w, h: dims.h,
+          text,
+          color: isDecision ? "#fef3c7" : isEnd ? "#dbeafe" : "#ffffff",
+          border: isDecision ? "#d97706" : isEnd ? "#2563eb" : "#475569",
+          textColor: "#0f172a", borderWidth: 2, bevel: "flat"
+        };
+      });
+
+      const edges = nodes.slice(0, -1).map((n, i) => ({
+        id: `e_${i}_${Date.now().toString(36)}`,
+        from: n.id, to: nodes[i + 1].id,
+        label: "", routing: "orthogonal", dash: "solid", bend: null
+      }));
+
+      data.title = title || data.title;
+      data.nodes = nodes;
+      data.edges = edges;
+    }
+
+    async function extractDocxText(buffer) {
+      const raw = new TextDecoder("latin1").decode(new Uint8Array(buffer));
+      if (!raw.match(/word\/document\.xml/)) {
+        throw new Error("Could not read DOCX structure; save/export as .xlsx, .csv, or .txt.");
+      }
+      throw new Error("For Word files, save/export as .csv (best) or .txt, then click Import Chart.");
+    }
+
+    async function extractPdfText(buffer) {
+      const text = new TextDecoder("latin1").decode(new Uint8Array(buffer));
+      const chunks = [...text.matchAll(/\(([^()]{2,120})\)/g)]
+        .map((m) => m[1].replace(/\\[nrt()\\]/g, " ").trim())
+        .filter((s) => /[A-Za-z0-9]/.test(s));
+      if (!chunks.length) {
+        throw new Error("PDF has no selectable text (likely a scanned image). Export to XLSX, CSV, or TXT first.");
+      }
+      return chunks.join("\n");
     }
 
     function exportPng() {
