@@ -3,148 +3,268 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Visual Flowchart App</title>
+  <title>NC Flowchart Studio</title>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f8fafc;
       --surface: #ffffff;
-      --border: #d8dee4;
-      --text: #1f2328;
-      --muted: #57606a;
-      --accent: #0969da;
-      --accent-hover: #0550ae;
-      --danger: #cf222e;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #16a34a;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       display: flex;
       flex-direction: column;
       height: 100vh;
       overflow: hidden;
+      font-size: 13px;
     }
+
+    /* Top Header */
     header {
+      height: 54px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 8px 14px;
+      padding: 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 12px;
+      z-index: 20;
+      box-shadow: var(--shadow-sm);
     }
-    .title-wrap {
+    .header-left, .header-right {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--accent);
+      flex-shrink: 0;
     }
     .title-input {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       border: 1px solid transparent;
       border-radius: 6px;
-      padding: 4px 8px;
+      padding: 5px 8px;
       background: transparent;
       color: var(--text);
+      width: 210px;
+      outline: none;
     }
-    .title-input.editable {
-      border-color: var(--border);
-      background: #fff;
-    }
+    .title-input.editable:hover { border-color: var(--border); }
+    .title-input.editable:focus { border-color: var(--accent); background: #fff; }
     .badge {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       padding: 3px 9px;
       border-radius: 999px;
-      background: #ddf4ff;
+      background: var(--surface-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .admin-mode .badge {
+      background: var(--accent-soft);
       color: var(--accent);
     }
-    .toolbar {
+    #status-msg {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    .search-wrap {
       display: flex;
       align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-    }
-    .search-box {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .search-box input {
-      padding: 5px 8px;
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
+      padding: 0 8px;
+      height: 32px;
+    }
+    .search-wrap input {
+      border: none;
+      background: transparent;
+      outline: none;
       font-size: 12px;
       width: 140px;
-      background: #fff;
       color: var(--text);
     }
-    .tool-sep {
+    .search-clear {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .sep {
       width: 1px;
-      height: 18px;
+      height: 20px;
       background: var(--border);
       margin: 0 2px;
     }
+
     button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 11px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      padding: 5px 9px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.12s ease;
+      white-space: nowrap;
     }
-    button:hover:not(:disabled) { background: #f6f8fa; }
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
+    button:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
     }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
     button.primary {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
     }
-    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
-    button.danger { color: var(--danger); }
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    button.danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: var(--danger-soft);
+    }
+    button.danger:hover:not(:disabled) { background: #fee2e2; }
+    button.icon-btn {
+      width: 32px;
+      padding: 0;
+    }
 
+    /* Main Workspace */
     .workspace {
       flex: 1;
       display: flex;
       position: relative;
       overflow: hidden;
     }
+
+    /* Left Shape Sidebar (Admin only) */
+    #palette {
+      display: none;
+      width: 172px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      overflow-y: auto;
+      z-index: 10;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .admin-mode #palette { display: flex; }
+    .palette-group-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .shape-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .shape-btn {
+      height: auto;
+      padding: 8px 4px;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+    .shape-btn:hover {
+      background: var(--accent-soft);
+      border-color: #bfdbfe;
+      color: var(--accent);
+    }
+    .shape-btn svg { width: 28px; height: 20px; }
+    .palette-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .palette-actions button { width: 100%; justify-content: flex-start; }
+
+    /* Canvas */
     .canvas-wrap {
       flex: 1;
       position: relative;
       overflow: hidden;
+      background-color: var(--bg);
       background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
       background-size: 20px 20px;
       cursor: grab;
     }
     .canvas-wrap.panning { cursor: grabbing; }
-
     #stage {
       position: absolute;
       top: 0;
       left: 0;
       transform-origin: 0 0;
-      width: 2600px;
-      height: 1800px;
+      width: 2800px;
+      height: 1900px;
     }
     svg#edges-svg {
       position: absolute;
-      top: 0;
-      left: 0;
+      inset: 0;
       width: 100%;
       height: 100%;
       overflow: visible;
       z-index: 2;
+      pointer-events: none;
     }
+    svg#edges-svg .edge-hit,
+    svg#edges-svg .edge-path,
+    svg#edges-svg .bend-handle {
+      pointer-events: stroke;
+    }
+    svg#edges-svg .bend-handle { pointer-events: all; }
     #nodes-layer {
       position: relative;
       width: 100%;
@@ -152,18 +272,17 @@
     }
     .edge-path {
       fill: none;
-      stroke: #334155;
-      stroke-width: 2.2;
+      stroke: #475569;
+      stroke-width: 2;
       marker-end: url(#arrowhead);
       cursor: pointer;
-      transition: opacity 0.15s ease;
     }
     .edge-path.selected {
       stroke: var(--accent);
-      stroke-width: 3;
+      stroke-width: 2.8;
       marker-end: url(#arrowhead-selected);
     }
-    .edge-path.dimmed { opacity: 0.2; }
+    .edge-path.dimmed { opacity: 0.18; }
     .edge-hit {
       fill: none;
       stroke: transparent;
@@ -171,41 +290,36 @@
       cursor: pointer;
     }
     .edge-label-bg {
-      fill: #ffffff;
+      fill: #fff;
       stroke: #cbd5e1;
       stroke-width: 1;
       rx: 4;
     }
     .edge-label-text {
       font-size: 11px;
-      fill: #1f2328;
+      font-weight: 600;
+      fill: var(--text);
       text-anchor: middle;
       dominant-baseline: central;
       pointer-events: none;
     }
     .bend-handle {
       fill: var(--accent);
-      stroke: #ffffff;
+      stroke: #fff;
       stroke-width: 2;
-      cursor: ew-resize;
+      cursor: move;
     }
 
+    /* Nodes */
     .node {
       position: absolute;
-      width: 176px;
-      min-height: 62px;
       user-select: none;
       z-index: 3;
-      transition: opacity 0.15s ease, filter 0.15s ease;
+      transition: opacity 0.15s ease;
     }
-    .node.is-lane {
-      z-index: 1;
-    }
-    .node.dimmed {
-      opacity: 0.25;
-    }
+    .node.is-lane { z-index: 1; }
+    .node.dimmed { opacity: 0.22; }
     .admin-mode .node { cursor: move; }
-
     .node-svg {
       width: 100%;
       height: 100%;
@@ -213,10 +327,10 @@
       overflow: visible;
     }
     .node.selected .node-svg {
-      filter: drop-shadow(0 0 6px rgba(9, 105, 218, 0.5));
+      filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.45));
     }
     .node.search-match .node-svg {
-      filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.7));
+      filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.85));
     }
     .node-label {
       position: absolute;
@@ -225,282 +339,328 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 8px 16px;
-      font-size: 13px;
-      font-weight: 500;
-      line-height: 1.28;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.25;
       pointer-events: none;
       word-break: break-word;
     }
     .node.is-lane .node-label {
       align-items: flex-start;
       padding-top: 10px;
+      font-size: 13px;
       font-weight: 700;
-      font-size: 13.5px;
     }
-    .node[data-shape="decision"] .node-label {
-      padding: 14px 34px;
-      font-size: 12px;
-    }
-    .node[data-shape="chevron"] .node-label {
-      padding: 8px 24px 8px 16px;
-      font-size: 12px;
-    }
-    .node[data-shape="hexagon"] .node-label {
-      padding: 8px 24px;
-      font-size: 12.5px;
-    }
-    .node[data-shape="io"] .node-label {
-      padding: 8px 26px;
-    }
-    .node[data-shape="database"] .node-label {
-      padding-top: 16px;
-    }
+    .node[data-shape="decision"] .node-label { padding: 14px 34px; font-size: 11.5px; }
+    .node[data-shape="chevron"] .node-label { padding: 8px 24px 8px 18px; font-size: 12px; }
+    .node[data-shape="hexagon"] .node-label { padding: 8px 22px; }
+    .node[data-shape="io"] .node-label { padding: 8px 24px; }
+    .node[data-shape="database"] .node-label { padding-top: 16px; }
 
     .connector {
       display: none;
       position: absolute;
-      right: -9px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 18px;
-      height: 18px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       background: var(--accent);
       border: 2px solid #fff;
       cursor: crosshair;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
-      z-index: 5;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      z-index: 6;
     }
-    .admin-mode .connector { display: block; }
+    .admin-mode .node:hover .connector,
+    .admin-mode .node.selected .connector { display: block; }
+    .connector.right { right: -6px; top: 50%; transform: translateY(-50%); }
+    .connector.left { left: -6px; top: 50%; transform: translateY(-50%); }
+    .connector.bottom { bottom: -6px; left: 50%; transform: translateX(-50%); }
+    .connector.top { top: -6px; left: 50%; transform: translateX(-50%); }
 
+    /* Right Inspector */
     #inspector {
       display: none;
-      width: 325px;
+      width: 280px;
       background: var(--surface);
       border-left: 1px solid var(--border);
       padding: 14px;
       overflow-y: auto;
-      font-size: 12.5px;
-      z-index: 6;
+      z-index: 10;
     }
     .admin-mode #inspector { display: block; }
-    #inspector h3 { margin: 0 0 10px; font-size: 14px; }
-    .section-box {
+    .section-card {
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      margin-bottom: 12px;
-      background: #fcfcfd;
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 11px;
+      background: #fff;
     }
     .section-title {
-      font-size: 11.5px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.05em;
       color: var(--muted);
-      margin-bottom: 8px;
+      margin-bottom: 9px;
     }
-    .field { margin-bottom: 10px; }
+    .field { margin-bottom: 9px; }
     .field:last-child { margin-bottom: 0; }
     .field label {
       display: block;
+      font-size: 11.5px;
       font-weight: 600;
-      margin-bottom: 4px;
       color: var(--muted);
+      margin-bottom: 4px;
     }
-    .field input[type="text"], .field input[type="number"], .field textarea, .field select {
+    .field input[type="text"],
+    .field input[type="number"],
+    .field input[type="password"],
+    .field textarea,
+    .field select {
       width: 100%;
       padding: 6px 8px;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 7px;
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus {
+      border-color: var(--accent);
       background: #fff;
     }
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+    .field input[type="color"] {
+      width: 100%;
+      height: 30px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      background: #fff;
+      cursor: pointer;
     }
-    .swatches {
-      display: flex;
-      gap: 5px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .swatches { display: flex; gap: 5px; flex-wrap: wrap; }
     .swatch {
       width: 22px;
       height: 22px;
-      border-radius: 5px;
-      border: 1px solid rgba(15, 23, 42, 0.25);
-      cursor: pointer;
       padding: 0;
-    }
-    .custom-styles-list {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
-    }
-    .style-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 8px;
       border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font-size: 11.5px;
-      font-weight: 600;
+      border: 1px solid rgba(15, 23, 42, 0.2);
       cursor: pointer;
     }
-    .style-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 3px;
-      border: 1px solid rgba(0,0,0,0.25);
+    .custom-styles-list { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+    .style-chip {
+      height: auto;
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 6px;
+      background: var(--bg);
     }
-    .hint {
-      font-size: 11.5px;
-      color: var(--muted);
-      background: #f6f8fa;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px;
-      line-height: 1.4;
-      margin-bottom: 12px;
-    }
+    .style-dot { width: 9px; height: 9px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.2); }
+
+    /* Bottom Floating Zoom Bar */
     .zoom-controls {
       position: absolute;
-      bottom: 14px;
-      left: 14px;
+      bottom: 16px;
+      left: 16px;
       display: flex;
-      gap: 6px;
+      align-items: center;
+      gap: 4px;
       background: var(--surface);
-      padding: 6px;
-      border-radius: 8px;
+      padding: 5px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      z-index: 5;
+      box-shadow: var(--shadow-sm);
+      z-index: 8;
     }
-    #status-msg {
-      font-size: 12px;
-      color: var(--muted);
+    .zoom-controls button { height: 28px; border: none; background: transparent; }
+    .zoom-controls button:hover { background: var(--surface-2); }
+    #zoom-label { font-size: 11.5px; font-weight: 700; width: 42px; text-align: center; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
     }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+    }
+    .modal h3 { margin: 0 0 6px; font-size: 16px; }
+    .modal p { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
     @media print {
       body { height: auto; overflow: visible; background: #fff; }
-      header .toolbar, #inspector, .zoom-controls { display: none !important; }
-      header { border-bottom: 1px solid #ccc; }
+      header, #palette, #inspector, .zoom-controls { display: none !important; }
       .workspace, .canvas-wrap { overflow: visible; height: auto; background: #fff; }
       #stage { position: static; transform: none !important; width: 100%; height: auto; }
-      .node, .edge-path { opacity: 1 !important; }
     }
   </style>
 </head>
 <body>
-
   <header>
-    <div class="title-wrap">
-      <input id="chart-title" class="title-input" value="Process Flowchart" readonly />
-      <span id="mode-badge" class="badge">Read-Only View</span>
+    <div class="header-left">
+      <div class="brand-dot"></div>
+      <input id="chart-title" class="title-input" value="NC Flowchart" readonly />
+      <span id="mode-badge" class="badge">Read-Only</span>
       <span id="status-msg"></span>
     </div>
-    <div class="toolbar">
-      <div class="search-box">
-        <input id="search-input" type="text" placeholder="Search step..." oninput="onSearchInput(this.value)" />
-        <button type="button" onclick="clearSearch()">Clear</button>
+
+    <div class="header-right">
+      <div class="search-wrap">
+        <input id="search-input" type="text" placeholder="Search steps..." oninput="onSearchInput(this.value)" />
+        <button class="search-clear" type="button" onclick="clearSearch()" title="Clear">&times;</button>
       </div>
-      <button type="button" onclick="exportPng()">Export PNG</button>
+      <button type="button" onclick="fitToScreen()">Fit</button>
+      <button type="button" onclick="exportPng()">PNG</button>
       <button type="button" onclick="window.print()">Print</button>
 
-      <div id="admin-toolbar" style="display:none; align-items:center; gap:5px; flex-wrap:wrap;">
-        <span class="tool-sep"></span>
-        <button id="undo-btn" onclick="undo()" disabled title="Undo (Ctrl+Z)">Undo</button>
-        <button id="redo-btn" onclick="redo()" disabled title="Redo (Ctrl+Y)">Redo</button>
-        <span class="tool-sep"></span>
-        <button onclick="addNode('process')">+ Process</button>
-        <button onclick="addNode('decision')">+ Decision</button>
-        <button onclick="addNode('terminal')">+ Start/End</button>
-        <button onclick="addNode('io')">+ I/O</button>
-        <button onclick="addNode('document')">+ Doc</button>
-        <button onclick="addNode('database')">+ DB</button>
-        <button onclick="addNode('hexagon')">+ Hexagon</button>
-        <button onclick="addNode('chevron')">+ Chevron</button>
-        <button onclick="addNode('lane')">+ Lane Zone</button>
-        <span class="tool-sep"></span>
-        <button onclick="alignBoxes('left')">Align Left</button>
-        <button onclick="alignBoxes('top')">Align Top</button>
-        <button onclick="spaceBoxesEvenly()">Space Evenly</button>
-        <span class="tool-sep"></span>
-        <button class="danger" onclick="deleteSelected()">Delete</button>
-        <button onclick="openPublishSettings()">GitHub Settings</button>
+      <div id="admin-header-controls" style="display:none; align-items:center; gap:6px;">
+        <span class="sep"></span>
+        <button class="icon-btn" id="undo-btn" onclick="undo()" disabled title="Undo (Ctrl+Z)">&#8630;</button>
+        <button class="icon-btn" id="redo-btn" onclick="redo()" disabled title="Redo (Ctrl+Y)">&#8631;</button>
+        <span class="sep"></span>
+        <button onclick="openSettingsModal()">Settings</button>
         <button class="primary" onclick="publishChart()">Publish</button>
       </div>
+
+      <button id="toggle-admin-btn" type="button" onclick="toggleAdminMode()">Edit</button>
     </div>
   </header>
 
   <div class="workspace">
+    <!-- Left Shape Palette -->
+    <aside id="palette">
+      <div>
+        <div class="palette-group-title">Shapes</div>
+        <div class="shape-grid">
+          <button class="shape-btn" onclick="addNode('terminal')">
+            <svg viewBox="0 0 32 22"><rect x="2" y="3" width="28" height="16" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/></svg>
+            Start/End
+          </button>
+          <button class="shape-btn" onclick="addNode('process')">
+            <svg viewBox="0 0 32 22"><rect x="2" y="3" width="28" height="16" rx="3" fill="#fff" stroke="#475569" stroke-width="2"/></svg>
+            Process
+          </button>
+          <button class="shape-btn" onclick="addNode('decision')">
+            <svg viewBox="0 0 32 22"><polygon points="16,2 30,11 16,20 2,11" fill="#fef3c7" stroke="#b45309" stroke-width="2"/></svg>
+            Decision
+          </button>
+          <button class="shape-btn" onclick="addNode('io')">
+            <svg viewBox="0 0 32 22"><polygon points="7,3 30,3 25,19 2,19" fill="#dcfce7" stroke="#15803d" stroke-width="2"/></svg>
+            Input/Out
+          </button>
+          <button class="shape-btn" onclick="addNode('document')">
+            <svg viewBox="0 0 32 22"><path d="M2,3 L30,3 L30,16 Q23,21 16,16 T2,16 Z" fill="#fff" stroke="#475569" stroke-width="2"/></svg>
+            Document
+          </button>
+          <button class="shape-btn" onclick="addNode('database')">
+            <svg viewBox="0 0 32 22"><ellipse cx="16" cy="5" rx="12" ry="3.5" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.8"/><path d="M4,5 L4,17 A12,3.5 0 0 0 28,17 L28,5" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.8"/></svg>
+            Database
+          </button>
+          <button class="shape-btn" onclick="addNode('hexagon')">
+            <svg viewBox="0 0 32 22"><polygon points="8,3 24,3 30,11 24,19 8,19 2,11" fill="#fff" stroke="#475569" stroke-width="2"/></svg>
+            Hexagon
+          </button>
+          <button class="shape-btn" onclick="addNode('chevron')">
+            <svg viewBox="0 0 32 22"><polygon points="2,3 24,3 30,11 24,19 2,19 8,11" fill="#fde047" stroke="#ca8a04" stroke-width="2"/></svg>
+            Chevron
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="palette-group-title">Container</div>
+        <div class="palette-actions">
+          <button onclick="addNode('lane')">+ Swimlane / Zone</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="palette-group-title">Arrange</div>
+        <div class="palette-actions">
+          <button onclick="alignBoxes('left')">Align Left</button>
+          <button onclick="alignBoxes('top')">Align Top</button>
+          <button onclick="spaceBoxesEvenly()">Space Evenly</button>
+          <button class="danger" onclick="deleteSelected()">Delete Selected</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Canvas -->
     <div class="canvas-wrap" id="canvas-wrap">
       <div id="stage">
         <svg id="edges-svg">
           <defs>
-            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-              <polygon points="0 0, 10 3.5, 0 7" fill="#334155" />
+            <marker id="arrowhead" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+              <polygon points="0 0, 9 3.5, 0 7" fill="#475569" />
             </marker>
-            <marker id="arrowhead-selected" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-              <polygon points="0 0, 10 3.5, 0 7" fill="#0969da" />
+            <marker id="arrowhead-selected" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+              <polygon points="0 0, 9 3.5, 0 7" fill="#2563eb" />
             </marker>
           </defs>
           <g id="edges-layer"></g>
-          <line id="temp-line" x1="0" y1="0" x2="0" y2="0" stroke="#0969da" stroke-width="2.2" stroke-dasharray="5,4" style="display:none;" />
+          <line id="temp-line" x1="0" y1="0" x2="0" y2="0" stroke="#2563eb" stroke-width="2" stroke-dasharray="5,4" style="display:none;" />
         </svg>
         <div id="nodes-layer"></div>
       </div>
 
       <div class="zoom-controls">
-        <button onclick="changeZoom(-0.1)">-</button>
-        <span id="zoom-label" style="padding: 6px 4px; font-size: 12px; font-weight: 600;">100%</span>
+        <button onclick="changeZoom(-0.1)">&minus;</button>
+        <span id="zoom-label">100%</span>
         <button onclick="changeZoom(0.1)">+</button>
-        <button onclick="resetView()">Reset</button>
+        <button onclick="fitToScreen()">Fit</button>
       </div>
     </div>
 
+    <!-- Right Inspector -->
     <aside id="inspector">
-      <h3>Style & Properties</h3>
-      <div class="hint">
-        • Select an <strong>Orthogonal (Step)</strong> line to drag its <strong>blue bend dot</strong> left or right around boxes.<br/>
-        • Save custom box styles once and reuse them on other boxes or export/import as JSON.
-      </div>
-
-      <div class="section-box">
-        <div class="section-title">Saved Custom Box Styles</div>
+      <div class="section-card">
+        <div class="section-title">Saved Styles</div>
         <div class="custom-styles-list" id="custom-styles-list"></div>
-        <button type="button" onclick="saveCurrentNodeAsStyle()" style="width:100%; margin-bottom:6px;">+ Save Selected Box Style</button>
+        <button type="button" onclick="saveCurrentNodeAsStyle()" style="width:100%; margin-bottom:6px;">+ Save Selected Style</button>
         <div class="row-2">
-          <button type="button" onclick="exportCustomStyles()">Export JSON</button>
-          <button type="button" onclick="triggerImportStyles()">Import JSON</button>
+          <button type="button" onclick="exportCustomStyles()">Export</button>
+          <button type="button" onclick="triggerImportStyles()">Import</button>
         </div>
-        <input type="file" id="import-styles-file" accept=".json,application/json" style="display:none;" onchange="importCustomStyles(event)" />
+        <input type="file" id="import-styles-file" accept=".json" style="display:none;" onchange="importCustomStyles(event)" />
       </div>
 
-      <div id="inspector-empty" style="color: var(--muted);">Select a box or arrow to edit.</div>
+      <div id="inspector-empty" style="color: var(--muted); text-align:center; padding: 20px 8px; font-size:12px;">
+        Select any shape or arrow to edit its properties.<br /><br />
+        Hover a shape and drag any blue dot to draw a smart arrow.
+      </div>
 
       <div id="node-form" style="display:none;">
-        <div class="section-box">
-          <div class="section-title">Box Shape & Text</div>
+        <div class="section-card">
+          <div class="section-title">Shape &amp; Label</div>
           <div class="field" id="shape-field">
-            <label for="edit-node-shape">Shape</label>
+            <label for="edit-node-shape">Shape Type</label>
             <select id="edit-node-shape" onchange="onEditNodeShape(this.value)">
-              <option value="process">Process (Rectangle)</option>
+              <option value="process">Process</option>
               <option value="decision">Decision (Diamond)</option>
-              <option value="terminal">Start / End (Pill)</option>
-              <option value="io">Input / Output (Parallelogram)</option>
+              <option value="terminal">Start / End</option>
+              <option value="io">Input / Output</option>
               <option value="document">Document</option>
               <option value="database">Database</option>
               <option value="hexagon">Hexagon</option>
-              <option value="chevron">Chevron / Step Arrow</option>
-              <option value="lane">Lane Zone (Background)</option>
+              <option value="chevron">Chevron</option>
+              <option value="lane">Lane Zone</option>
             </select>
           </div>
           <div class="field" id="text-field">
@@ -519,65 +679,65 @@
           </div>
         </div>
 
-        <div class="section-box">
-          <div class="section-title">Fill, Border & Bevel</div>
+        <div class="section-card">
+          <div class="section-title">Appearance</div>
           <div class="field">
-            <label>Quick Fill Swatches</label>
+            <label>Color Presets</label>
             <div class="swatches" id="color-swatches"></div>
           </div>
           <div class="field row-2">
             <div>
-              <label for="edit-node-color">Fill Color</label>
+              <label for="edit-node-color">Fill</label>
               <input type="color" id="edit-node-color" oninput="onEditNodeStyleField('color', this.value)" onchange="pushHistory()" />
             </div>
             <div>
-              <label for="edit-node-border">Border Color</label>
+              <label for="edit-node-border">Border</label>
               <input type="color" id="edit-node-border" oninput="onEditNodeStyleField('border', this.value)" onchange="pushHistory()" />
             </div>
           </div>
           <div class="field row-2">
             <div>
-              <label for="edit-node-text-color">Text Color</label>
+              <label for="edit-node-text-color">Text</label>
               <input type="color" id="edit-node-text-color" oninput="onEditNodeStyleField('textColor', this.value)" onchange="pushHistory()" />
             </div>
             <div>
               <label for="edit-node-border-w">Border Width</label>
               <select id="edit-node-border-w" onchange="onEditNodeStyleField('borderWidth', Number(this.value)); pushHistory();">
-                <option value="1.5">Thin (1.5px)</option>
-                <option value="2">Normal (2px)</option>
-                <option value="3">Bold (3px)</option>
+                <option value="1.5">Thin</option>
+                <option value="2">Normal</option>
+                <option value="3">Bold</option>
               </select>
             </div>
           </div>
           <div class="field">
-            <label for="edit-node-bevel">Effect / Style</label>
+            <label for="edit-node-bevel">Finish</label>
             <select id="edit-node-bevel" onchange="onEditNodeStyleField('bevel', this.value); pushHistory();">
-              <option value="flat">Flat Clean</option>
-              <option value="bevel">3D Bevel / Shadow</option>
+              <option value="flat">Clean Flat</option>
+              <option value="bevel">Soft 3D Shadow</option>
             </select>
           </div>
         </div>
 
-        <button class="danger" onclick="deleteSelected()">Delete Selected</button>
+        <button class="danger" onclick="deleteSelected()" style="width:100%;">Delete Selected</button>
       </div>
 
       <div id="edge-form" style="display:none;">
-        <div class="section-box">
-          <div class="section-title">Line Connection & Style</div>
+        <div class="section-card">
+          <div class="section-title">Arrow Properties</div>
           <div class="field">
-            <label for="edit-edge-from">Starts From</label>
+            <label for="edit-edge-from">From</label>
             <select id="edit-edge-from" onchange="onReconnectEdge('from', this.value)"></select>
           </div>
           <div class="field">
-            <label for="edit-edge-to">Points To</label>
+            <label for="edit-edge-to">To</label>
             <select id="edit-edge-to" onchange="onReconnectEdge('to', this.value)"></select>
           </div>
           <div class="field row-2">
             <div>
-              <label for="edit-edge-routing">Line Path</label>
+              <label for="edit-edge-routing">Path</label>
               <select id="edit-edge-routing" onchange="onEditEdgeProp('routing', this.value); pushHistory();">
+                <option value="orthogonal">Orthogonal</option>
                 <option value="curved">Curved</option>
-                <option value="orthogonal">Orthogonal (Step)</option>
               </select>
             </div>
             <div>
@@ -588,68 +748,153 @@
               </select>
             </div>
           </div>
-          <div class="field" id="bend-reset-field" style="display:none;">
-            <button type="button" onclick="resetEdgeBend()" style="width:100%;">Reset Step Bend</button>
-          </div>
           <div class="field">
-            <label for="edit-edge-label">Arrow Label (optional)</label>
+            <label for="edit-edge-label">Label</label>
             <input type="text" id="edit-edge-label" oninput="onEditEdgeProp('label', this.value)" />
           </div>
+          <div class="field" id="bend-reset-field" style="display:none;">
+            <button type="button" onclick="resetEdgeBend()" style="width:100%;">Auto-Center Bend</button>
+          </div>
         </div>
-        <button class="danger" onclick="deleteSelected()">Delete Line</button>
+        <button class="danger" onclick="deleteSelected()" style="width:100%;">Delete Arrow</button>
       </div>
     </aside>
   </div>
 
-  <script>
-    const ADMIN_PASSKEY = "changeme123";
+  <!-- GitHub Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <h3>GitHub Publish Settings</h3>
+      <p>Stored privately in this browser only — never committed to your repository or shown in the URL.</p>
+      <div class="row-2 field">
+        <div>
+          <label for="gh-owner">Owner / Username</label>
+          <input id="gh-owner" type="text" placeholder="VKeerthana1995" />
+        </div>
+        <div>
+          <label for="gh-repo">Repository</label>
+          <input id="gh-repo" type="text" placeholder="NC-Flowchart" />
+        </div>
+      </div>
+      <div class="row-2 field">
+        <div>
+          <label for="gh-path">File Path</label>
+          <input id="gh-path" type="text" placeholder="flowchart.json" />
+        </div>
+        <div>
+          <label for="gh-branch">Branch</label>
+          <input id="gh-branch" type="text" placeholder="main" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="gh-token">Fine-Grained Personal Access Token</label>
+        <input id="gh-token" type="password" placeholder="github_pat_..." autocomplete="off" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" onclick="closeSettingsModal()">Cancel</button>
+        <button type="button" class="primary" onclick="saveSettingsModal()">Save Settings</button>
+      </div>
+    </div>
+  </div>
 
+  <script>
     const DEFAULT_SHAPE_DIMENSIONS = {
-      process: { w: 176, h: 62 },
-      terminal: { w: 176, h: 58 },
-      decision: { w: 184, h: 102 },
-      io: { w: 184, h: 64 },
-      document: { w: 176, h: 72 },
-      database: { w: 168, h: 80 },
-      hexagon: { w: 180, h: 68 },
-      chevron: { w: 184, h: 60 },
-      lane: { w: 320, h: 620 }
+      process: { w: 176, h: 60 },
+      terminal: { w: 172, h: 54 },
+      decision: { w: 180, h: 98 },
+      io: { w: 180, h: 60 },
+      document: { w: 172, h: 68 },
+      database: { w: 164, h: 76 },
+      hexagon: { w: 176, h: 64 },
+      chevron: { w: 180, h: 58 },
+      lane: { w: 300, h: 460 }
     };
 
     const COLOR_PRESETS = [
-      { name: "White", bg: "#ffffff", border: "#334155", text: "#1f2328" },
-      { name: "Blue", bg: "#dbeafe", border: "#1d4ed8", text: "#1e3a8a" },
-      { name: "Green", bg: "#dcfce7", border: "#15803d", text: "#14532d" },
-      { name: "Amber", bg: "#fef3c7", border: "#b45309", text: "#78350f" },
-      { name: "Red", bg: "#fee2e2", border: "#b91c1c", text: "#7f1d1d" },
-      { name: "Purple", bg: "#f3e8ff", border: "#7e22ce", text: "#581c87" },
-      { name: "Pink Lane", bg: "#f5d0fe", border: "#a21caf", text: "#701a75" },
+      { name: "White", bg: "#ffffff", border: "#475569", text: "#0f172a" },
+      { name: "Blue", bg: "#dbeafe", border: "#2563eb", text: "#1e3a8a" },
+      { name: "Green", bg: "#dcfce7", border: "#16a34a", text: "#14532d" },
+      { name: "Amber", bg: "#fef3c7", border: "#d97706", text: "#78350f" },
+      { name: "Rose", bg: "#ffe4e6", border: "#e11d48", text: "#881337" },
+      { name: "Purple", bg: "#f3e8ff", border: "#7c3aed", text: "#4c1d95" },
+      { name: "Pink Lane", bg: "#fdf4ff", border: "#d946ef", text: "#701a75" },
       { name: "Slate", bg: "#e2e8f0", border: "#475569", text: "#0f172a" }
     ];
 
-    function checkAdminAccess() {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("admin") !== "true") return false;
-      const urlKey = params.get("key");
-      if (urlKey === ADMIN_PASSKEY) return true;
-      const entered = prompt("Enter Admin Passkey:");
-      if (entered === ADMIN_PASSKEY) return true;
-      if (entered !== null) alert("Incorrect admin passkey. Opening in Read-Only View.");
-      return false;
+    let isAdmin = new URLSearchParams(window.location.search).get("admin") === "true";
+
+    let ghConfig = JSON.parse(localStorage.getItem("flow_gh_config") || "null") || {
+      owner: "VKeerthana1995",
+      repo: "NC-Flowchart",
+      path: "flowchart.json",
+      branch: "main",
+      token: ""
+    };
+
+    let data = {
+      title: "Workflow with Custom Styles",
+      customStyles: [
+        { id: "st_purple", name: "Purple Step", shape: "process", color: "#86198f", border: "#4a044e", textColor: "#ffffff", borderWidth: 2, bevel: "bevel" },
+        { id: "st_navy", name: "Navy Decision", shape: "decision", color: "#1e3a8a", border: "#172554", textColor: "#ffffff", borderWidth: 2, bevel: "bevel" }
+      ],
+      nodes: [
+        { id: "n_lane", shape: "lane", x: 520, y: 40, w: 300, h: 420, text: "Review Lane", color: "#fdf4ff", border: "#d946ef", textColor: "#701a75", borderWidth: 1.5, bevel: "flat" },
+        { id: "n1", shape: "terminal", x: 60, y: 120, text: "Start Process", color: "#dbeafe", border: "#2563eb", textColor: "#1e3a8a", borderWidth: 2, bevel: "bevel" },
+        { id: "n2", shape: "process", x: 280, y: 120, text: "Create Record", color: "#86198f", border: "#4a044e", textColor: "#ffffff", borderWidth: 2, bevel: "bevel" },
+        { id: "n3", shape: "decision", x: 580, y: 100, text: "Data Complete?", color: "#1e3a8a", border: "#172554", textColor: "#ffffff", borderWidth: 2, bevel: "bevel" },
+        { id: "n4", shape: "chevron", x: 580, y: 290, text: "Send to Team", color: "#fde047", border: "#ca8a04", textColor: "#0f172a", borderWidth: 2, bevel: "bevel" }
+      ],
+      edges: [
+        { id: "e1", from: "n1", to: "n2", label: "", routing: "orthogonal", dash: "solid", bend: null },
+        { id: "e2", from: "n2", to: "n3", label: "", routing: "orthogonal", dash: "solid", bend: null },
+        { id: "e3", from: "n3", to: "n4", label: "No", routing: "orthogonal", dash: "dashed", bend: null }
+      ]
+    };
+
+    let selectedNodes = new Set();
+    let selectedEdgeId = null;
+    let searchQuery = "";
+    let view = { x: 0, y: 0, scale: 1 };
+    let draggingGroup = null;
+    let groupMoved = false;
+    let draggingBend = null;
+    let connectingFrom = null;
+    let panning = null;
+    let history = [];
+    let historyIndex = -1;
+
+    const stage = document.getElementById("stage");
+    const canvasWrap = document.getElementById("canvas-wrap");
+    const nodesLayer = document.getElementById("nodes-layer");
+    const edgesLayer = document.getElementById("edges-layer");
+    const tempLine = document.getElementById("temp-line");
+
+    function applyAdminUI() {
+      document.body.classList.toggle("admin-mode", isAdmin);
+      document.getElementById("mode-badge").textContent = isAdmin ? "Admin Editor" : "Read-Only";
+      document.getElementById("admin-header-controls").style.display = isAdmin ? "flex" : "none";
+      document.getElementById("toggle-admin-btn").textContent = isAdmin ? "Done" : "Edit";
+      const titleInput = document.getElementById("chart-title");
+      titleInput.readOnly = !isAdmin;
+      titleInput.classList.toggle("editable", isAdmin);
+      renderAll();
     }
 
-    const isAdmin = checkAdminAccess();
-    if (isAdmin) {
-      document.body.classList.add("admin-mode");
-      document.getElementById("mode-badge").textContent = "Admin Editor";
-      document.getElementById("admin-toolbar").style.display = "flex";
-      const titleInput = document.getElementById("chart-title");
-      titleInput.readOnly = false;
-      titleInput.classList.add("editable");
-      titleInput.addEventListener("input", (e) => { data.title = e.target.value; });
-      titleInput.addEventListener("change", () => pushHistory());
-      buildSwatches();
+    function toggleAdminMode() {
+      isAdmin = !isAdmin;
+      if (!isAdmin) {
+        selectedNodes.clear();
+        selectedEdgeId = null;
+      }
+      applyAdminUI();
     }
+
+    document.getElementById("chart-title").addEventListener("input", (e) => {
+      if (isAdmin) data.title = e.target.value;
+    });
+    document.getElementById("chart-title").addEventListener("change", () => {
+      if (isAdmin) pushHistory();
+    });
 
     function buildSwatches() {
       const wrap = document.getElementById("color-swatches");
@@ -671,122 +916,71 @@
       });
     }
 
-    let ghConfig = JSON.parse(localStorage.getItem("flow_gh_config") || "null") || {
-      owner: "",
-      repo: "",
-      path: "flowchart.json",
-      branch: "main",
-      token: ""
-    };
-
-    let data = {
-      title: "Workflow with Custom Styles",
-      customStyles: [
-        {
-          id: "st_purple_bevel",
-          name: "3D Purple Step",
-          shape: "process",
-          color: "#86198f",
-          border: "#4a044e",
-          textColor: "#ffffff",
-          borderWidth: 2,
-          bevel: "bevel"
-        },
-        {
-          id: "st_navy_diamond",
-          name: "Decision Diamond",
-          shape: "decision",
-          color: "#1e3a8a",
-          border: "#172554",
-          textColor: "#ffffff",
-          borderWidth: 2,
-          bevel: "bevel"
-        }
-      ],
-      nodes: [
-        { id: "n_lane", shape: "lane", x: 520, y: 30, w: 300, h: 420, text: "Review Lane", color: "#f5d0fe", border: "#d946ef", textColor: "#701a75", borderWidth: 1.5, bevel: "flat" },
-        { id: "n1", shape: "terminal", x: 60, y: 120, text: "Start Process", color: "#dbeafe", border: "#1d4ed8", textColor: "#1e3a8a", borderWidth: 2, bevel: "bevel" },
-        { id: "n2", shape: "process", x: 280, y: 120, text: "Create Record", color: "#86198f", border: "#4a044e", textColor: "#ffffff", borderWidth: 2, bevel: "bevel" },
-        { id: "n3", shape: "decision", x: 565, y: 100, text: "Data Complete?", color: "#1e3a8a", border: "#172554", textColor: "#ffffff", borderWidth: 2, bevel: "bevel" },
-        { id: "n4", shape: "chevron", x: 570, y: 280, text: "Send to Team", color: "#fde047", border: "#ca8a04", textColor: "#1f2328", borderWidth: 2, bevel: "bevel" }
-      ],
-      edges: [
-        { id: "e1", from: "n1", to: "n2", label: "", routing: "orthogonal", dash: "solid", bendX: null },
-        { id: "e2", from: "n2", to: "n3", label: "", routing: "orthogonal", dash: "solid", bendX: null },
-        { id: "e3", from: "n3", to: "n4", label: "No", routing: "orthogonal", dash: "dashed", bendX: null }
-      ]
-    };
-
-    let selectedNodes = new Set();
-    let selectedEdgeId = null;
-    let searchQuery = "";
-
-    let view = { x: 0, y: 0, scale: 1 };
-    let draggingGroup = null;
-    let groupMoved = false;
-    let draggingBend = null;
-    let connectingFrom = null;
-    let panning = null;
-
-    let history = [];
-    let historyIndex = -1;
-
-    function cloneState() {
-      return JSON.parse(JSON.stringify(data));
+    function openSettingsModal() {
+      document.getElementById("gh-owner").value = ghConfig.owner || "";
+      document.getElementById("gh-repo").value = ghConfig.repo || "";
+      document.getElementById("gh-path").value = ghConfig.path || "flowchart.json";
+      document.getElementById("gh-branch").value = ghConfig.branch || "main";
+      document.getElementById("gh-token").value = ghConfig.token || "";
+      document.getElementById("settings-modal").classList.add("open");
     }
 
+    function closeSettingsModal() {
+      document.getElementById("settings-modal").classList.remove("open");
+    }
+
+    function saveSettingsModal() {
+      ghConfig = {
+        owner: document.getElementById("gh-owner").value.trim(),
+        repo: document.getElementById("gh-repo").value.trim(),
+        path: document.getElementById("gh-path").value.trim() || "flowchart.json",
+        branch: document.getElementById("gh-branch").value.trim() || "main",
+        token: document.getElementById("gh-token").value.trim()
+      };
+      localStorage.setItem("flow_gh_config", JSON.stringify(ghConfig));
+      closeSettingsModal();
+      setStatus("Settings saved locally.");
+    }
+
+    function cloneState() { return JSON.parse(JSON.stringify(data)); }
     function pushHistory() {
-      const snapshot = cloneState();
-      if (historyIndex >= 0 && JSON.stringify(history[historyIndex]) === JSON.stringify(snapshot)) {
+      const snap = cloneState();
+      if (historyIndex >= 0 && JSON.stringify(history[historyIndex]) === JSON.stringify(snap)) {
         updateUndoRedoButtons();
         return;
       }
       history = history.slice(0, historyIndex + 1);
-      history.push(snapshot);
+      history.push(snap);
       historyIndex = history.length - 1;
       updateUndoRedoButtons();
     }
-
     function undo() {
       if (historyIndex <= 0) return;
-      historyIndex -= 1;
+      historyIndex--;
       data = JSON.parse(JSON.stringify(history[historyIndex]));
       validateSelection();
       document.getElementById("chart-title").value = data.title || "Flowchart";
       renderAll();
       updateUndoRedoButtons();
-      setStatus("Undid last change.");
     }
-
     function redo() {
       if (historyIndex >= history.length - 1) return;
-      historyIndex += 1;
+      historyIndex++;
       data = JSON.parse(JSON.stringify(history[historyIndex]));
       validateSelection();
       document.getElementById("chart-title").value = data.title || "Flowchart";
       renderAll();
       updateUndoRedoButtons();
-      setStatus("Redid change.");
     }
-
     function validateSelection() {
-      const validIds = new Set(data.nodes.map((n) => n.id));
-      selectedNodes = new Set([...selectedNodes].filter((id) => validIds.has(id)));
-      if (selectedEdgeId && !data.edges.some((e) => e.id === selectedEdgeId)) {
-        selectedEdgeId = null;
-      }
+      const ids = new Set(data.nodes.map((n) => n.id));
+      selectedNodes = new Set([...selectedNodes].filter((id) => ids.has(id)));
+      if (selectedEdgeId && !data.edges.some((e) => e.id === selectedEdgeId)) selectedEdgeId = null;
     }
-
     function updateUndoRedoButtons() {
       document.getElementById("undo-btn").disabled = historyIndex <= 0;
       document.getElementById("redo-btn").disabled = historyIndex >= history.length - 1;
     }
-
-    const stage = document.getElementById("stage");
-    const canvasWrap = document.getElementById("canvas-wrap");
-    const nodesLayer = document.getElementById("nodes-layer");
-    const edgesLayer = document.getElementById("edges-layer");
-    const tempLine = document.getElementById("temp-line");
 
     async function loadChart() {
       try {
@@ -794,32 +988,24 @@
         if (res.ok) {
           const loaded = await res.json();
           if (loaded && Array.isArray(loaded.nodes) && Array.isArray(loaded.edges)) {
-            data = {
-              customStyles: Array.isArray(loaded.customStyles) ? loaded.customStyles : (data.customStyles || []),
-              ...loaded
-            };
+            data = { customStyles: loaded.customStyles || data.customStyles, ...loaded };
           }
         }
       } catch (_) {}
       document.getElementById("chart-title").value = data.title || "Flowchart";
+      buildSwatches();
       history = [];
       historyIndex = -1;
       pushHistory();
-      renderAll();
+      applyAdminUI();
+      fitToScreen();
     }
 
     function onSearchInput(val) {
       searchQuery = val.trim().toLowerCase();
       renderNodes();
       renderEdges();
-      if (searchQuery) {
-        const count = data.nodes.filter((n) => (n.text || "").toLowerCase().includes(searchQuery)).length;
-        setStatus(`${count} matching step${count === 1 ? "" : "s"}`);
-      } else {
-        setStatus("");
-      }
     }
-
     function clearSearch() {
       document.getElementById("search-input").value = "";
       onSearchInput("");
@@ -829,113 +1015,93 @@
       stage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
       document.getElementById("zoom-label").textContent = `${Math.round(view.scale * 100)}%`;
     }
-
     function changeZoom(delta) {
-      view.scale = Math.min(2, Math.max(0.4, Number((view.scale + delta).toFixed(2))));
+      view.scale = Math.min(2, Math.max(0.35, Number((view.scale + delta).toFixed(2))));
       applyTransform();
     }
-
-    function resetView() {
-      view = { x: 0, y: 0, scale: 1 };
-      applyTransform();
-    }
-
-    function toStageCoords(clientX, clientY) {
+    function fitToScreen() {
+      if (!data.nodes.length) { view = { x: 40, y: 40, scale: 1 }; applyTransform(); return; }
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      data.nodes.forEach((n) => {
+        const { w, h } = getShapeSize(n);
+        minX = Math.min(minX, n.x);
+        minY = Math.min(minY, n.y);
+        maxX = Math.max(maxX, n.x + w);
+        maxY = Math.max(maxY, n.y + h);
+      });
       const rect = canvasWrap.getBoundingClientRect();
-      return {
-        x: (clientX - rect.left - view.x) / view.scale,
-        y: (clientY - rect.top - view.y) / view.scale
-      };
+      const pad = 60;
+      const bw = Math.max(100, maxX - minX);
+      const bh = Math.max(100, maxY - minY);
+      const scale = Math.min(1.15, Math.max(0.4, Math.min((rect.width - pad * 2) / bw, (rect.height - pad * 2) / bh)));
+      view.scale = Number(scale.toFixed(2));
+      view.x = Math.round((rect.width - bw * view.scale) / 2 - minX * view.scale);
+      view.y = Math.round((rect.height - bh * view.scale) / 2 - minY * view.scale);
+      applyTransform();
     }
 
+    function toStageCoords(cx, cy) {
+      const r = canvasWrap.getBoundingClientRect();
+      return { x: (cx - r.left - view.x) / view.scale, y: (cy - r.top - view.y) / view.scale };
+    }
     function getShapeSize(node) {
-      const defaults = DEFAULT_SHAPE_DIMENSIONS[node.shape || "process"] || DEFAULT_SHAPE_DIMENSIONS.process;
-      return {
-        w: Number(node.w) || defaults.w,
-        h: Number(node.h) || defaults.h
-      };
+      const d = DEFAULT_SHAPE_DIMENSIONS[node.shape || "process"] || DEFAULT_SHAPE_DIMENSIONS.process;
+      return { w: Number(node.w) || d.w, h: Number(node.h) || d.h };
     }
-
-    function getNodeAnchors(node) {
+    function getAnchors(node) {
       const { w, h } = getShapeSize(node);
       return {
-        left: { x: node.x, y: node.y + h / 2 },
-        right: { x: node.x + w, y: node.y + h / 2 }
+        top: { x: node.x + w / 2, y: node.y, side: "top" },
+        bottom: { x: node.x + w / 2, y: node.y + h, side: "bottom" },
+        left: { x: node.x, y: node.y + h / 2, side: "left" },
+        right: { x: node.x + w, y: node.y + h / 2, side: "right" }
       };
     }
 
-    function getOrthogonalStepX(a, b, edge) {
-      if (typeof edge.bendX === "number" && !Number.isNaN(edge.bendX)) {
-        return edge.bendX;
+    function pickBestAnchors(fromNode, toNode) {
+      const fa = getAnchors(fromNode);
+      const ta = getAnchors(toNode);
+      const fc = { x: fa.left.x + getShapeSize(fromNode).w / 2, y: fa.top.y + getShapeSize(fromNode).h / 2 };
+      const tc = { x: ta.left.x + getShapeSize(toNode).w / 2, y: ta.top.y + getShapeSize(toNode).h / 2 };
+      const dx = tc.x - fc.x;
+      const dy = tc.y - fc.y;
+      if (Math.abs(dy) > Math.abs(dx) * 0.9) {
+        return dy >= 0 ? { a: fa.bottom, b: ta.top } : { a: fa.top, b: ta.bottom };
       }
-      if (Math.abs(b.x - a.x) > 36) {
-        return (a.x + b.x) / 2;
-      }
-      const offsetX = Math.max(40, Math.abs(b.y - a.y) * 0.35);
-      return a.x + offsetX;
+      return dx >= 0 ? { a: fa.right, b: ta.left } : { a: fa.left, b: ta.right };
     }
 
-    function renderShapeSvg(node, w, h, stroke, strokeWidth, gradId) {
+    function renderShapeSvg(node, w, h, stroke, sw, gradId) {
       const s = node.shape || "process";
       const fill = node.bevel === "bevel" ? `url(#${gradId})` : (node.color || "#ffffff");
       const filterAttr = node.bevel === "bevel" ? `filter="url(#bevelShadow)"` : "";
-
-      let shapeMarkup = "";
-      if (s === "lane") {
-        shapeMarkup = `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="4" ry="4" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" />`;
-      } else if (s === "terminal") {
-        const r = h / 2;
-        shapeMarkup = `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${r}" ry="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" ${filterAttr} />`;
-      } else if (s === "decision") {
-        const midX = w / 2;
-        const midY = h / 2;
-        const pts = `${midX},2 ${w - 2},${midY} ${midX},${h - 2} 2,${midY}`;
-        shapeMarkup = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
-      } else if (s === "io") {
-        const skew = 16;
-        const pts = `${skew + 2},2 ${w - 2},2 ${w - skew - 2},${h - 2} 2,${h - 2}`;
-        shapeMarkup = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
-      } else if (s === "document") {
-        const waveBase = h - 14;
-        const d = `M 2 2 L ${w - 2} 2 L ${w - 2} ${waveBase} Q ${w * 0.75} ${waveBase + 10}, ${w * 0.5} ${waveBase} T 2 ${waveBase} Z`;
-        shapeMarkup = `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
+      let m = "";
+      if (s === "lane") m = `<rect x="2" y="2" width="${w-4}" height="${h-4}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+      else if (s === "terminal") m = `<rect x="2" y="2" width="${w-4}" height="${h-4}" rx="${h/2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${filterAttr}/>`;
+      else if (s === "decision") m = `<polygon points="${w/2},2 ${w-2},${h/2} ${w/2},${h-2} 2,${h/2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" ${filterAttr}/>`;
+      else if (s === "io") m = `<polygon points="18,2 ${w-2},2 ${w-18},${h-2} 2,${h-2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" ${filterAttr}/>`;
+      else if (s === "document") {
+        const wb = h - 12;
+        m = `<path d="M2,2 L${w-2},2 L${w-2},${wb} Q${w*0.75},${wb+9} ${w*0.5},${wb} T2,${wb} Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${filterAttr}/>`;
       } else if (s === "database") {
-        const ry = 9;
-        const bodyTop = ry + 2;
-        const bodyHeight = h - ry * 2 - 4;
-        shapeMarkup = `
-          <path d="M 2 ${bodyTop} L 2 ${bodyTop + bodyHeight} A ${(w - 4) / 2} ${ry} 0 0 0 ${w - 2} ${bodyTop + bodyHeight} L ${w - 2} ${bodyTop}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" ${filterAttr} />
-          <ellipse cx="${w / 2}" cy="${bodyTop}" rx="${(w - 4) / 2}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" />
-        `;
-      } else if (s === "hexagon") {
-        const inset = 18;
-        const midY = h / 2;
-        const pts = `${inset},2 ${w - inset},2 ${w - 2},${midY} ${w - inset},${h - 2} ${inset},${h - 2} 2,${midY}`;
-        shapeMarkup = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
-      } else if (s === "chevron") {
-        const tip = 18;
-        const midY = h / 2;
-        const pts = `2,2 ${w - tip},2 ${w - 2},${midY} ${w - tip},${h - 2} 2,${h - 2} ${tip},${midY}`;
-        shapeMarkup = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" ${filterAttr} />`;
-      } else {
-        shapeMarkup = `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="6" ry="6" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" ${filterAttr} />`;
-      }
+        const ry = 9, bt = ry + 2, bh = h - ry * 2 - 4;
+        m = `<path d="M2,${bt} L2,${bt+bh} A${(w-4)/2},${ry} 0 0 0 ${w-2},${bt+bh} L${w-2},${bt}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${filterAttr}/>
+             <ellipse cx="${w/2}" cy="${bt}" rx="${(w-4)/2}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+      } else if (s === "hexagon") m = `<polygon points="18,2 ${w-18},2 ${w-2},${h/2} ${w-18},${h-2} 18,${h-2} 2,${h/2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" ${filterAttr}/>`;
+      else if (s === "chevron") m = `<polygon points="2,2 ${w-18},2 ${w-2},${h/2} ${w-18},${h-2} 2,${h-2} 18,${h/2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" ${filterAttr}/>`;
+      else m = `<rect x="2" y="2" width="${w-4}" height="${h-4}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${filterAttr}/>`;
 
-      return `
-        <svg class="node-svg" viewBox="0 0 ${w} ${h}">
-          <defs>
-            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
-              <stop offset="50%" stop-color="${node.color || "#ffffff"}" stop-opacity="1" />
-              <stop offset="100%" stop-color="#000000" stop-opacity="0.18" />
-            </linearGradient>
-            <filter id="bevelShadow" x="-10%" y="-10%" width="125%" height="125%">
-              <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.18" />
-            </filter>
-          </defs>
-          ${shapeMarkup}
-        </svg>
-      `;
+      return `<svg class="node-svg" viewBox="0 0 ${w} ${h}">
+        <defs>
+          <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fff" stop-opacity="0.22"/>
+            <stop offset="55%" stop-color="${node.color || "#fff"}" stop-opacity="1"/>
+            <stop offset="100%" stop-color="#000" stop-opacity="0.14"/>
+          </linearGradient>
+          <filter id="bevelShadow" x="-10%" y="-10%" width="125%" height="125%">
+            <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.14"/>
+          </filter>
+        </defs>${m}</svg>`;
     }
 
     function renderAll() {
@@ -950,199 +1116,114 @@
       const list = document.getElementById("custom-styles-list");
       list.innerHTML = "";
       (data.customStyles || []).forEach((st) => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "style-chip";
-        chip.title = `Apply "${st.name}" (${st.shape})`;
-        chip.innerHTML = `<span class="style-dot" style="background:${st.color}; border-color:${st.border};"></span>${st.name}`;
-        chip.onclick = () => applyCustomStyleToSelection(st);
-        list.appendChild(chip);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "style-chip";
+        b.innerHTML = `<span class="style-dot" style="background:${st.color};border-color:${st.border};"></span>${st.name}`;
+        b.onclick = () => applyCustomStyleToSelection(st);
+        list.appendChild(b);
       });
     }
 
     function saveCurrentNodeAsStyle() {
-      if (selectedNodes.size !== 1) {
-        setStatus("Select one box first to save its style.");
-        return;
-      }
-      const id = [...selectedNodes][0];
-      const node = data.nodes.find((n) => n.id === id);
+      if (selectedNodes.size !== 1) return setStatus("Select one shape first.");
+      const node = data.nodes.find((n) => n.id === [...selectedNodes][0]);
       if (!node) return;
-      const name = prompt("Name for this custom style:", `${node.shape} style`);
-      if (!name || !name.trim()) return;
-
+      const name = prompt("Style name:", node.shape);
+      if (!name?.trim()) return;
       data.customStyles = data.customStyles || [];
       data.customStyles.push({
-        id: "st_" + Date.now(),
-        name: name.trim(),
-        shape: node.shape || "process",
-        color: node.color || "#ffffff",
-        border: node.border || "#334155",
-        textColor: node.textColor || "#1f2328",
-        borderWidth: node.borderWidth || 2,
-        bevel: node.bevel || "flat"
+        id: "st_" + Date.now(), name: name.trim(), shape: node.shape,
+        color: node.color || "#fff", border: node.border || "#475569",
+        textColor: node.textColor || "#0f172a", borderWidth: node.borderWidth || 2, bevel: node.bevel || "flat"
       });
       pushHistory();
       renderCustomStylesList();
-      setStatus(`Saved style "${name.trim()}".`);
     }
 
     function exportCustomStyles() {
-      const payload = {
-        type: "flowchart-custom-styles",
-        version: 1,
-        styles: data.customStyles || []
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
+      const blob = new Blob([JSON.stringify({ styles: data.customStyles || [] }, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
-      a.href = url;
+      a.href = URL.createObjectURL(blob);
       a.download = "flowchart-styles.json";
       a.click();
-      URL.revokeObjectURL(url);
-      setStatus("Exported custom styles to flowchart-styles.json.");
     }
-
-    function triggerImportStyles() {
-      document.getElementById("import-styles-file").click();
-    }
-
-    function importCustomStyles(event) {
-      const file = event.target.files?.[0];
-      event.target.value = "";
+    function triggerImportStyles() { document.getElementById("import-styles-file").click(); }
+    function importCustomStyles(e) {
+      const file = e.target.files?.[0];
+      e.target.value = "";
       if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = () => {
+      const r = new FileReader();
+      r.onload = () => {
         try {
-          const parsed = JSON.parse(String(reader.result || "{}"));
-          const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.styles) ? parsed.styles : null);
-          if (!incoming) {
-            alert("Invalid style JSON file. Expected an array or { styles: [...] }.");
-            return;
-          }
-
-          data.customStyles = data.customStyles || [];
-          const existingIds = new Set(data.customStyles.map((s) => s.id));
-          let addedCount = 0;
-
-          incoming.forEach((st) => {
-            if (!st || typeof st !== "object" || !st.name) return;
-            const styleId = st.id && !existingIds.has(st.id) ? st.id : `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-            existingIds.add(styleId);
-            data.customStyles.push({
-              id: styleId,
-              name: String(st.name),
-              shape: st.shape || "process",
-              color: st.color || "#ffffff",
-              border: st.border || "#334155",
-              textColor: st.textColor || "#1f2328",
-              borderWidth: Number(st.borderWidth) || 2,
-              bevel: st.bevel === "bevel" ? "bevel" : "flat"
-            });
-            addedCount += 1;
-          });
-
-          if (addedCount > 0) {
-            pushHistory();
-            renderCustomStylesList();
-            setStatus(`Imported ${addedCount} custom style${addedCount === 1 ? "" : "s"}.`);
-          } else {
-            setStatus("No new styles found in file.");
-          }
-        } catch (err) {
-          alert(`Could not import styles: ${err.message}`);
-        }
+          const parsed = JSON.parse(String(r.result || "{}"));
+          const list = Array.isArray(parsed) ? parsed : (parsed.styles || []);
+          data.customStyles = [...(data.customStyles || []), ...list];
+          pushHistory();
+          renderCustomStylesList();
+          setStatus(`Imported ${list.length} styles.`);
+        } catch (err) { alert(err.message); }
       };
-      reader.readAsText(file);
+      r.readAsText(file);
     }
 
     function applyCustomStyleToSelection(st) {
-      if (selectedNodes.size === 0) {
-        setStatus("Select a box to apply this style.");
-        return;
-      }
+      if (!selectedNodes.size) return setStatus("Select a shape first.");
       selectedNodes.forEach((id) => {
-        const node = data.nodes.find((n) => n.id === id);
-        if (!node) return;
-        node.shape = st.shape;
-        node.color = st.color;
-        node.border = st.border;
-        node.textColor = st.textColor;
-        node.borderWidth = st.borderWidth;
-        node.bevel = st.bevel;
+        const n = data.nodes.find((x) => x.id === id);
+        if (!n) return;
+        n.shape = st.shape; n.color = st.color; n.border = st.border;
+        n.textColor = st.textColor; n.borderWidth = st.borderWidth; n.bevel = st.bevel;
       });
       pushHistory();
       renderAll();
-      setStatus(`Applied style "${st.name}".`);
     }
 
     function renderNodes() {
       nodesLayer.innerHTML = "";
       const hasSearch = searchQuery.length > 0;
       const ordered = [...data.nodes].sort((a, b) => (a.shape === "lane" ? -1 : 1) - (b.shape === "lane" ? -1 : 1));
-
       ordered.forEach((node) => {
         const shape = node.shape || "process";
         const { w, h } = getShapeSize(node);
-        const isSelected = selectedNodes.has(node.id);
-        const isMatch = hasSearch && (node.text || "").toLowerCase().includes(searchQuery);
-        const isDimmed = hasSearch && !isMatch;
-
+        const sel = selectedNodes.has(node.id);
+        const match = hasSearch && (node.text || "").toLowerCase().includes(searchQuery);
         const div = document.createElement("div");
-        div.className =
-          "node" +
-          (shape === "lane" ? " is-lane" : "") +
-          (isSelected ? " selected" : "") +
-          (isMatch ? " search-match" : "") +
-          (isDimmed ? " dimmed" : "");
+        div.className = "node" + (shape === "lane" ? " is-lane" : "") + (sel ? " selected" : "") + (match ? " search-match" : "") + (hasSearch && !match ? " dimmed" : "");
         div.dataset.id = node.id;
         div.dataset.shape = shape;
-        div.style.left = `${node.x}px`;
-        div.style.top = `${node.y}px`;
-        div.style.width = `${w}px`;
-        div.style.height = `${h}px`;
+        div.style.cssText = `left:${node.x}px;top:${node.y}px;width:${w}px;height:${h}px;`;
+        div.innerHTML = renderShapeSvg(node, w, h, sel ? "#2563eb" : (node.border || "#475569"), sel ? Math.max(2.6, node.borderWidth || 2) : (node.borderWidth || 2), `g_${node.id}`);
 
-        const stroke = isSelected ? "#0969da" : (node.border || "#334155");
-        const strokeWidth = isSelected ? Math.max(2.6, node.borderWidth || 2) : (node.borderWidth || 2);
-        const gradId = `grad_${node.id}`;
-        div.innerHTML = renderShapeSvg(node, w, h, stroke, strokeWidth, gradId);
-
-        const labelDiv = document.createElement("div");
-        labelDiv.className = "node-label";
-        labelDiv.style.color = node.textColor || "#1f2328";
-        labelDiv.textContent = node.text || "";
-        div.appendChild(labelDiv);
+        const lbl = document.createElement("div");
+        lbl.className = "node-label";
+        lbl.style.color = node.textColor || "#0f172a";
+        lbl.textContent = node.text || "";
+        div.appendChild(lbl);
 
         if (shape !== "lane") {
-          const dot = document.createElement("div");
-          dot.className = "connector";
-          dot.title = "Drag to another shape to connect or reconnect an arrow";
-          dot.addEventListener("mousedown", (e) => {
-            if (!isAdmin) return;
-            e.stopPropagation();
-            connectingFrom = node.id;
-            const start = getNodeAnchors(node).right;
-            tempLine.setAttribute("x1", start.x);
-            tempLine.setAttribute("y1", start.y);
-            tempLine.setAttribute("x2", start.x);
-            tempLine.setAttribute("y2", start.y);
-            tempLine.style.display = "block";
+          ["top", "right", "bottom", "left"].forEach((side) => {
+            const dot = document.createElement("div");
+            dot.className = `connector ${side}`;
+            dot.addEventListener("mousedown", (e) => {
+              if (!isAdmin) return;
+              e.stopPropagation();
+              connectingFrom = node.id;
+              const pt = getAnchors(node)[side];
+              tempLine.setAttribute("x1", pt.x); tempLine.setAttribute("y1", pt.y);
+              tempLine.setAttribute("x2", pt.x); tempLine.setAttribute("y2", pt.y);
+              tempLine.style.display = "block";
+            });
+            div.appendChild(dot);
           });
-          div.appendChild(dot);
         }
 
         div.addEventListener("mousedown", (e) => {
           if (!isAdmin || e.target.classList.contains("connector")) return;
           e.stopPropagation();
           selectedEdgeId = null;
-
-          if (e.shiftKey) {
-            if (selectedNodes.has(node.id)) selectedNodes.delete(node.id);
-            else selectedNodes.add(node.id);
-          } else if (!selectedNodes.has(node.id)) {
-            selectedNodes = new Set([node.id]);
-          }
+          if (e.shiftKey) sel ? selectedNodes.delete(node.id) : selectedNodes.add(node.id);
+          else if (!sel) selectedNodes = new Set([node.id]);
 
           const pt = toStageCoords(e.clientX, e.clientY);
           const initialPositions = new Map();
@@ -1152,43 +1233,20 @@
           });
           draggingGroup = { startPt: pt, initialPositions };
           groupMoved = false;
-
-          renderNodes();
-          renderEdges();
-          syncInspector();
+          renderNodes(); renderEdges(); syncInspector();
         });
 
         div.addEventListener("mouseup", (e) => {
           if (!isAdmin || !connectingFrom) return;
           e.stopPropagation();
-          if (connectingFrom !== node.id) {
-            if (selectedEdgeId) {
-              const edge = data.edges.find((ed) => ed.id === selectedEdgeId);
-              if (edge) {
-                edge.from = connectingFrom;
-                edge.to = node.id;
-                edge.bendX = null;
-                pushHistory();
-                setStatus("Line reconnected.");
-              }
-            } else {
-              const existing = data.edges.find((ed) => ed.from === connectingFrom && ed.to === node.id);
-              if (!existing) {
-                const newEdge = {
-                  id: "e_" + Date.now(),
-                  from: connectingFrom,
-                  to: node.id,
-                  label: "",
-                  routing: "orthogonal",
-                  dash: "solid",
-                  bendX: null
-                };
-                data.edges.push(newEdge);
-                selectedNodes.clear();
-                selectedEdgeId = newEdge.id;
-                pushHistory();
-                setStatus("New line added.");
-              }
+          if (connectingFrom !== node.id && node.shape !== "lane") {
+            const exists = data.edges.some((ed) => ed.from === connectingFrom && ed.to === node.id);
+            if (!exists) {
+              const ne = { id: "e_" + Date.now(), from: connectingFrom, to: node.id, label: "", routing: "orthogonal", dash: "solid", bend: null };
+              data.edges.push(ne);
+              selectedNodes.clear();
+              selectedEdgeId = ne.id;
+              pushHistory();
             }
           }
           connectingFrom = null;
@@ -1200,251 +1258,80 @@
       });
     }
 
-    function buildEdgePathData(a, b, edge) {
-      const routing = edge.routing || "curved";
-      if (routing === "orthogonal") {
-        const stepX = getOrthogonalStepX(a, b, edge);
-        return `M ${a.x} ${a.y} L ${stepX} ${a.y} L ${stepX} ${b.y} L ${b.x} ${b.y}`;
+    function buildEdgePath(a, b, edge) {
+      const routing = edge.routing || "orthogonal";
+      const isHoriz = a.side === "left" || a.side === "right";
+      if (routing === "curved") {
+        if (isHoriz) {
+          const dx = Math.max(40, Math.abs(b.x - a.x) * 0.45);
+          const c1x = a.side === "right" ? a.x + dx : a.x - dx;
+          const c2x = b.side === "left" ? b.x - dx : b.x + dx;
+          return { d: `M ${a.x} ${a.y} C ${c1x} ${a.y}, ${c2x} ${b.y}, ${b.x} ${b.y}`, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, isHoriz };
+        }
+        const dy = Math.max(40, Math.abs(b.y - a.y) * 0.45);
+        const c1y = a.side === "bottom" ? a.y + dy : a.y - dy;
+        const c2y = b.side === "top" ? b.y - dy : b.y + dy;
+        return { d: `M ${a.x} ${a.y} C ${a.x} ${c1y}, ${b.x} ${c2y}, ${b.x} ${b.y}`, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, isHoriz };
       }
-      const dx = Math.max(50, Math.abs(b.x - a.x) * 0.45);
-      return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`;
+      if (isHoriz) {
+        const bx = typeof edge.bend === "number" ? edge.bend : (a.x + b.x) / 2;
+        return { d: `M ${a.x} ${a.y} L ${bx} ${a.y} L ${bx} ${b.y} L ${b.x} ${b.y}`, mx: bx, my: (a.y + b.y) / 2, isHoriz: true };
+      }
+      const by = typeof edge.bend === "number" ? edge.bend : (a.y + b.y) / 2;
+      return { d: `M ${a.x} ${a.y} L ${a.x} ${by} L ${b.x} ${by} L ${b.x} ${b.y}`, mx: (a.x + b.x) / 2, my: by, isHoriz: false };
     }
 
     function renderEdges() {
       edgesLayer.innerHTML = "";
-      const nodeMap = Object.fromEntries(data.nodes.map((n) => [n.id, n]));
-      const hasSearch = searchQuery.length > 0;
-      const matchingIds = hasSearch
-        ? new Set(data.nodes.filter((n) => (n.text || "").toLowerCase().includes(searchQuery)).map((n) => n.id))
-        : null;
-
+      const map = Object.fromEntries(data.nodes.map((n) => [n.id, n]));
       data.edges.forEach((edge) => {
-        const fromNode = nodeMap[edge.from];
-        const toNode = nodeMap[edge.to];
-        if (!fromNode || !toNode) return;
-
-        const isSelected = selectedEdgeId === edge.id;
-        const isDimmed = hasSearch && !(matchingIds.has(edge.from) && matchingIds.has(edge.to));
-        const a = getNodeAnchors(fromNode).right;
-        const b = getNodeAnchors(toNode).left;
-        const d = buildEdgePathData(a, b, edge);
+        const fn = map[edge.from], tn = map[edge.to];
+        if (!fn || !tn) return;
+        const { a, b } = pickBestAnchors(fn, tn);
+        const { d, mx, my, isHoriz } = buildEdgePath(a, b, edge);
+        const sel = selectedEdgeId === edge.id;
 
         const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
         hit.setAttribute("d", d);
         hit.setAttribute("class", "edge-hit");
-
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         path.setAttribute("d", d);
-        path.setAttribute("class", "edge-path" + (isSelected ? " selected" : "") + (isDimmed ? " dimmed" : ""));
-        if (edge.dash === "dashed") {
-          path.setAttribute("stroke-dasharray", "7,5");
-        }
+        path.setAttribute("class", "edge-path" + (sel ? " selected" : ""));
+        if (edge.dash === "dashed") path.setAttribute("stroke-dasharray", "7,5");
 
-        const selectEdge = (e) => {
-          if (!isAdmin) return;
-          e.stopPropagation();
-          selectedNodes.clear();
-          selectedEdgeId = edge.id;
-          renderNodes();
-          renderEdges();
-          syncInspector();
-        };
-        hit.addEventListener("mousedown", selectEdge);
-        path.addEventListener("mousedown", selectEdge);
-
+        const onSel = (e) => { if (!isAdmin) return; e.stopPropagation(); selectedNodes.clear(); selectedEdgeId = edge.id; renderNodes(); renderEdges(); syncInspector(); };
+        hit.addEventListener("mousedown", onSel);
+        path.addEventListener("mousedown", onSel);
         edgesLayer.appendChild(hit);
         edgesLayer.appendChild(path);
 
         if (edge.label) {
-          const stepX = (edge.routing || "curved") === "orthogonal" ? getOrthogonalStepX(a, b, edge) : (a.x + b.x) / 2;
-          const mx = stepX;
-          const my = (a.y + b.y) / 2;
-          const textEl = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          textEl.setAttribute("x", mx);
-          textEl.setAttribute("y", my);
-          textEl.setAttribute("class", "edge-label-text");
-          textEl.textContent = edge.label;
-
-          const padX = 8;
-          const estW = Math.max(24, edge.label.length * 6.5 + padX * 2);
+          const estW = Math.max(24, edge.label.length * 6.5 + 14);
           const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-          bg.setAttribute("x", mx - estW / 2);
-          bg.setAttribute("y", my - 10);
-          bg.setAttribute("width", estW);
-          bg.setAttribute("height", 20);
-          bg.setAttribute("class", "edge-label-bg");
-
-          edgesLayer.appendChild(bg);
-          edgesLayer.appendChild(textEl);
+          bg.setAttribute("x", mx - estW / 2); bg.setAttribute("y", my - 10); bg.setAttribute("width", estW); bg.setAttribute("height", 20); bg.setAttribute("class", "edge-label-bg");
+          const tx = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          tx.setAttribute("x", mx); tx.setAttribute("y", my); tx.setAttribute("class", "edge-label-text"); tx.textContent = edge.label;
+          edgesLayer.appendChild(bg); edgesLayer.appendChild(tx);
         }
 
-        if (isAdmin && isSelected && (edge.routing || "curved") === "orthogonal") {
-          const stepX = getOrthogonalStepX(a, b, edge);
-          const midY = (a.y + b.y) / 2;
-          const handle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          handle.setAttribute("cx", stepX);
-          handle.setAttribute("cy", midY);
-          handle.setAttribute("r", 6.5);
-          handle.setAttribute("class", "bend-handle");
-          handle.addEventListener("mousedown", (e) => {
-            e.stopPropagation();
-            draggingBend = { edgeId: edge.id, moved: false };
-          });
-          edgesLayer.appendChild(handle);
+        if (isAdmin && sel && (edge.routing || "orthogonal") === "orthogonal") {
+          const h = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          h.setAttribute("cx", mx); h.setAttribute("cy", my); h.setAttribute("r", 6); h.setAttribute("class", "bend-handle");
+          h.addEventListener("mousedown", (e) => { e.stopPropagation(); draggingBend = { edgeId: edge.id, isHoriz, moved: false }; });
+          edgesLayer.appendChild(h);
         }
       });
     }
 
     function resetEdgeBend() {
-      if (!selectedEdgeId) return;
-      const edge = data.edges.find((e) => e.id === selectedEdgeId);
-      if (!edge) return;
-      edge.bendX = null;
-      pushHistory();
-      renderEdges();
-      setStatus("Step bend reset to center.");
-    }
-
-    function exportPng() {
-      if (!data.nodes.length) return;
-      const padding = 48;
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-
-      data.nodes.forEach((n) => {
-        const { w, h } = getShapeSize(n);
-        minX = Math.min(minX, n.x);
-        minY = Math.min(minY, n.y);
-        maxX = Math.max(maxX, n.x + w);
-        maxY = Math.max(maxY, n.y + h);
-      });
-
-      const width = Math.max(400, maxX - minX + padding * 2);
-      const height = Math.max(260, maxY - minY + padding * 2);
-      const offsetX = padding - minX;
-      const offsetY = padding - minY;
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width * 2;
-      canvas.height = height * 2;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(2, 2);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = "#1f2328";
-      ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
-      ctx.fillText(data.title || "Flowchart", 20, 26);
-
-      const orderedNodes = [...data.nodes].sort((a, b) => (a.shape === "lane" ? -1 : 1) - (b.shape === "lane" ? -1 : 1));
-      orderedNodes.forEach((n) => {
-        const { w, h } = getShapeSize(n);
-        const x = n.x + offsetX;
-        const y = n.y + offsetY;
-        const shape = n.shape || "process";
-
-        ctx.fillStyle = n.color || "#ffffff";
-        ctx.strokeStyle = n.border || "#334155";
-        ctx.lineWidth = n.borderWidth || 2;
-        ctx.beginPath();
-
-        if (shape === "terminal") {
-          ctx.roundRect(x, y, w, h, h / 2);
-        } else if (shape === "decision") {
-          ctx.moveTo(x + w / 2, y);
-          ctx.lineTo(x + w, y + h / 2);
-          ctx.lineTo(x + w / 2, y + h);
-          ctx.lineTo(x, y + h / 2);
-          ctx.closePath();
-        } else if (shape === "io") {
-          const skew = 16;
-          ctx.moveTo(x + skew, y);
-          ctx.lineTo(x + w, y);
-          ctx.lineTo(x + w - skew, y + h);
-          ctx.lineTo(x, y + h);
-          ctx.closePath();
-        } else if (shape === "hexagon") {
-          const inset = 18;
-          ctx.moveTo(x + inset, y);
-          ctx.lineTo(x + w - inset, y);
-          ctx.lineTo(x + w, y + h / 2);
-          ctx.lineTo(x + w - inset, y + h);
-          ctx.lineTo(x + inset, y + h);
-          ctx.lineTo(x, y + h / 2);
-          ctx.closePath();
-        } else if (shape === "chevron") {
-          const tip = 18;
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + w - tip, y);
-          ctx.lineTo(x + w, y + h / 2);
-          ctx.lineTo(x + w - tip, y + h);
-          ctx.lineTo(x, y + h);
-          ctx.lineTo(x + tip, y + h / 2);
-          ctx.closePath();
-        } else {
-          ctx.roundRect(x, y, w, h, 6);
-        }
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = n.textColor || "#1f2328";
-        ctx.font = shape === "lane" ? "bold 13.5px system-ui, -apple-system, sans-serif" : "500 13px system-ui, -apple-system, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = shape === "lane" ? "top" : "middle";
-        const textY = shape === "lane" ? y + 10 : y + h / 2;
-        ctx.fillText(n.text || "", x + w / 2, textY, w - 28);
-        ctx.textAlign = "start";
-        ctx.textBaseline = "alphabetic";
-      });
-
-      const nodeMap = Object.fromEntries(data.nodes.map((n) => [n.id, n]));
-      data.edges.forEach((edge) => {
-        const fromNode = nodeMap[edge.from];
-        const toNode = nodeMap[edge.to];
-        if (!fromNode || !toNode) return;
-        const sizeA = getShapeSize(fromNode);
-        const sizeB = getShapeSize(toNode);
-        const a = { x: fromNode.x + sizeA.w + offsetX, y: fromNode.y + sizeA.h / 2 + offsetY };
-        const b = { x: toNode.x + offsetX, y: toNode.y + sizeB.h / 2 + offsetY };
-        const adjustedEdge = typeof edge.bendX === "number" ? { ...edge, bendX: edge.bendX + offsetX } : edge;
-
-        ctx.save();
-        ctx.strokeStyle = "#334155";
-        ctx.lineWidth = 2.2;
-        if (edge.dash === "dashed") ctx.setLineDash([7, 5]);
-        ctx.beginPath();
-        if (edge.routing === "orthogonal") {
-          const stepX = getOrthogonalStepX(a, b, adjustedEdge);
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(stepX, a.y);
-          ctx.lineTo(stepX, b.y);
-          ctx.lineTo(b.x, b.y);
-        } else {
-          const dx = Math.max(40, Math.abs(b.x - a.x) * 0.45);
-          ctx.moveTo(a.x, a.y);
-          ctx.bezierCurveTo(a.x + dx, a.y, b.x - dx, b.y, b.x, b.y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      const link = document.createElement("a");
-      link.download = `${(data.title || "flowchart").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-      setStatus("Exported PNG image.");
+      const e = data.edges.find((x) => x.id === selectedEdgeId);
+      if (e) { e.bend = null; pushHistory(); renderEdges(); }
     }
 
     canvasWrap.addEventListener("mousedown", (e) => {
-      if (e.target === canvasWrap || e.target === stage || e.target === edgesLayer || e.target.id === "edges-svg" || e.target.id === "nodes-layer") {
-        if (isAdmin) {
-          selectedNodes.clear();
-          selectedEdgeId = null;
-          renderNodes();
-          renderEdges();
-          syncInspector();
-        }
-        panning = { startX: e.clientX - view.x, startY: e.clientY - view.y };
+      if (e.target === canvasWrap || e.target === stage || e.target.id === "nodes-layer") {
+        if (isAdmin) { selectedNodes.clear(); selectedEdgeId = null; renderNodes(); renderEdges(); syncInspector(); }
+        panning = { sx: e.clientX - view.x, sy: e.clientY - view.y };
         canvasWrap.classList.add("panning");
       }
     });
@@ -1454,110 +1341,58 @@
         const edge = data.edges.find((ed) => ed.id === draggingBend.edgeId);
         if (edge) {
           const pt = toStageCoords(e.clientX, e.clientY);
-          edge.bendX = Math.round(pt.x);
+          edge.bend = Math.round(draggingBend.isHoriz ? pt.x : pt.y);
           draggingBend.moved = true;
           renderEdges();
         }
       } else if (draggingGroup) {
         const pt = toStageCoords(e.clientX, e.clientY);
-        const dx = pt.x - draggingGroup.startPt.x;
-        const dy = pt.y - draggingGroup.startPt.y;
+        const dx = pt.x - draggingGroup.startPt.x, dy = pt.y - draggingGroup.startPt.y;
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1) groupMoved = true;
-
         draggingGroup.initialPositions.forEach((orig, id) => {
-          const node = data.nodes.find((n) => n.id === id);
-          if (!node) return;
-          node.x = Math.max(0, Math.round(orig.x + dx));
-          node.y = Math.max(0, Math.round(orig.y + dy));
+          const n = data.nodes.find((x) => x.id === id);
+          if (!n) return;
+          n.x = Math.max(0, Math.round((orig.x + dx) / 10) * 10);
+          n.y = Math.max(0, Math.round((orig.y + dy) / 10) * 10);
           const el = document.querySelector(`.node[data-id="${id}"]`);
-          if (el) {
-            el.style.left = `${node.x}px`;
-            el.style.top = `${node.y}px`;
-          }
+          if (el) { el.style.left = `${n.x}px`; el.style.top = `${n.y}px`; }
         });
         renderEdges();
       } else if (connectingFrom) {
         const pt = toStageCoords(e.clientX, e.clientY);
-        tempLine.setAttribute("x2", pt.x);
-        tempLine.setAttribute("y2", pt.y);
+        tempLine.setAttribute("x2", pt.x); tempLine.setAttribute("y2", pt.y);
       } else if (panning) {
-        view.x = e.clientX - panning.startX;
-        view.y = e.clientY - panning.startY;
+        view.x = e.clientX - panning.sx; view.y = e.clientY - panning.sy;
         applyTransform();
       }
     });
 
     window.addEventListener("mouseup", () => {
-      if (draggingBend) {
-        if (draggingBend.moved) pushHistory();
-        draggingBend = null;
-      }
-      if (draggingGroup) {
-        if (groupMoved) pushHistory();
-        draggingGroup = null;
-        groupMoved = false;
-      }
-      if (connectingFrom) {
-        connectingFrom = null;
-        tempLine.style.display = "none";
-      }
-      if (panning) {
-        panning = null;
-        canvasWrap.classList.remove("panning");
-      }
+      if (draggingBend) { if (draggingBend.moved) pushHistory(); draggingBend = null; }
+      if (draggingGroup) { if (groupMoved) pushHistory(); draggingGroup = null; groupMoved = false; }
+      if (connectingFrom) { connectingFrom = null; tempLine.style.display = "none"; }
+      if (panning) { panning = null; canvasWrap.classList.remove("panning"); }
     });
 
     window.addEventListener("keydown", (e) => {
       if (!isAdmin) return;
-      const tag = document.activeElement?.tagName;
-      const typingInField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
-        e.preventDefault();
-        redo();
-        return;
-      }
-      if (!typingInField && (e.key === "Delete" || e.key === "Backspace") && (selectedNodes.size > 0 || selectedEdgeId)) {
-        e.preventDefault();
-        deleteSelected();
-      }
+      const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+      else if (!typing && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); deleteSelected(); }
     });
 
-    const DEFAULT_LABELS = {
-      process: "Process Step",
-      decision: "Condition?",
-      terminal: "Start / End",
-      io: "Input / Output",
-      document: "Document",
-      database: "Database",
-      hexagon: "Preparation",
-      chevron: "Workflow Step",
-      lane: "Swimlane / Zone"
-    };
-
-    function addNode(shape = "process") {
+    function addNode(shape) {
       const id = "n_" + Date.now();
-      const offset = (data.nodes.length % 6) * 28;
-      const dims = DEFAULT_SHAPE_DIMENSIONS[shape] || DEFAULT_SHAPE_DIMENSIONS.process;
+      const d = DEFAULT_SHAPE_DIMENSIONS[shape] || DEFAULT_SHAPE_DIMENSIONS.process;
+      const o = (data.nodes.length % 5) * 24;
       data.nodes.push({
-        id,
-        shape,
-        x: 180 + offset,
-        y: 140 + offset,
-        w: dims.w,
-        h: dims.h,
-        text: DEFAULT_LABELS[shape] || "New Step",
-        color: shape === "lane" ? "#f5d0fe" : "#ffffff",
-        border: shape === "lane" ? "#d946ef" : "#334155",
-        textColor: shape === "lane" ? "#701a75" : "#1f2328",
-        borderWidth: shape === "lane" ? 1.5 : 2,
-        bevel: "flat"
+        id, shape, x: 180 + o, y: 140 + o, w: d.w, h: d.h,
+        text: shape === "lane" ? "Swimlane" : shape.charAt(0).toUpperCase() + shape.slice(1),
+        color: shape === "lane" ? "#fdf4ff" : "#ffffff",
+        border: shape === "lane" ? "#d946ef" : "#475569",
+        textColor: shape === "lane" ? "#701a75" : "#0f172a",
+        borderWidth: shape === "lane" ? 1.5 : 2, bevel: "flat"
       });
       selectedEdgeId = null;
       selectedNodes = new Set([id]);
@@ -1566,291 +1401,215 @@
     }
 
     function deleteSelected() {
-      if (selectedEdgeId) {
-        data.edges = data.edges.filter((e) => e.id !== selectedEdgeId);
-        selectedEdgeId = null;
-        setStatus("Line deleted.");
-      } else if (selectedNodes.size > 0) {
+      if (selectedEdgeId) { data.edges = data.edges.filter((e) => e.id !== selectedEdgeId); selectedEdgeId = null; }
+      else if (selectedNodes.size) {
         data.nodes = data.nodes.filter((n) => !selectedNodes.has(n.id));
         data.edges = data.edges.filter((e) => !selectedNodes.has(e.from) && !selectedNodes.has(e.to));
         selectedNodes.clear();
-        setStatus("Shape(s) deleted.");
       }
       pushHistory();
       renderAll();
-    }
-
-    function getTargetNodesForLayout() {
-      if (selectedNodes.size >= 2) {
-        return data.nodes.filter((n) => selectedNodes.has(n.id));
-      }
-      return data.nodes.filter((n) => n.shape !== "lane");
     }
 
     function alignBoxes(axis) {
-      const targets = getTargetNodesForLayout();
-      if (targets.length < 2) return;
-      if (axis === "left") {
-        const minX = Math.min(...targets.map((n) => n.x));
-        targets.forEach((n) => { n.x = minX; });
-        setStatus("Aligned shapes to left edge.");
-      } else if (axis === "top") {
-        const minY = Math.min(...targets.map((n) => n.y));
-        targets.forEach((n) => { n.y = minY; });
-        setStatus("Aligned shapes to top edge.");
-      }
-      pushHistory();
-      renderAll();
+      const t = selectedNodes.size >= 2 ? data.nodes.filter((n) => selectedNodes.has(n.id)) : data.nodes.filter((n) => n.shape !== "lane");
+      if (t.length < 2) return;
+      if (axis === "left") { const m = Math.min(...t.map((n) => n.x)); t.forEach((n) => n.x = m); }
+      else { const m = Math.min(...t.map((n) => n.y)); t.forEach((n) => n.y = m); }
+      pushHistory(); renderAll();
     }
 
     function spaceBoxesEvenly() {
-      const targets = getTargetNodesForLayout();
-      if (targets.length < 3) {
-        setStatus("Select or have at least 3 shapes to space evenly.");
-        return;
-      }
-      const sorted = [...targets].sort((a, b) => a.x - b.x || a.y - b.y);
-      const first = sorted[0];
-      const last = sorted[sorted.length - 1];
-      const stepX = (last.x - first.x) / (sorted.length - 1);
-      const stepY = (last.y - first.y) / (sorted.length - 1);
-
-      sorted.forEach((node, idx) => {
-        if (idx === 0 || idx === sorted.length - 1) return;
-        node.x = Math.round(first.x + stepX * idx);
-        node.y = Math.round(first.y + stepY * idx);
-      });
-      pushHistory();
-      renderAll();
-      setStatus("Spaced shapes evenly.");
+      const t = selectedNodes.size >= 3 ? data.nodes.filter((n) => selectedNodes.has(n.id)) : data.nodes.filter((n) => n.shape !== "lane");
+      if (t.length < 3) return;
+      const s = [...t].sort((a, b) => a.x - b.x || a.y - b.y);
+      const sx = (s[s.length - 1].x - s[0].x) / (s.length - 1);
+      const sy = (s[s.length - 1].y - s[0].y) / (s.length - 1);
+      s.forEach((n, i) => { if (i > 0 && i < s.length - 1) { n.x = Math.round(s[0].x + sx * i); n.y = Math.round(s[0].y + sy * i); } });
+      pushHistory(); renderAll();
     }
 
     function syncInspector() {
       const empty = document.getElementById("inspector-empty");
-      const nodeForm = document.getElementById("node-form");
-      const edgeForm = document.getElementById("edge-form");
-      const shapeField = document.getElementById("shape-field");
-      const textField = document.getElementById("text-field");
-      const sizeField = document.getElementById("size-field");
-
-      empty.style.display = "none";
-      nodeForm.style.display = "none";
-      edgeForm.style.display = "none";
+      const nf = document.getElementById("node-form");
+      const ef = document.getElementById("edge-form");
+      empty.style.display = nf.style.display = ef.style.display = "none";
 
       if (selectedEdgeId) {
-        const edge = data.edges.find((e) => e.id === selectedEdgeId);
-        if (!edge) return;
-        edgeForm.style.display = "block";
-        const fromSelect = document.getElementById("edit-edge-from");
-        const toSelect = document.getElementById("edit-edge-to");
-        const optionsHtml = data.nodes
-          .filter((n) => n.shape !== "lane")
-          .map((n) => `<option value="${n.id}">${n.text.replace(/</g, "&lt;")}</option>`)
-          .join("");
-        fromSelect.innerHTML = optionsHtml;
-        toSelect.innerHTML = optionsHtml;
-        fromSelect.value = edge.from;
-        toSelect.value = edge.to;
-        const routing = edge.routing || "curved";
-        document.getElementById("edit-edge-routing").value = routing;
-        document.getElementById("bend-reset-field").style.display = routing === "orthogonal" ? "block" : "none";
-        document.getElementById("edit-edge-dash").value = edge.dash || "solid";
-        document.getElementById("edit-edge-label").value = edge.label || "";
+        const e = data.edges.find((x) => x.id === selectedEdgeId);
+        if (!e) return;
+        ef.style.display = "block";
+        const opts = data.nodes.filter((n) => n.shape !== "lane").map((n) => `<option value="${n.id}">${(n.text || "").replace(/</g, "&lt;")}</option>`).join("");
+        document.getElementById("edit-edge-from").innerHTML = opts;
+        document.getElementById("edit-edge-to").innerHTML = opts;
+        document.getElementById("edit-edge-from").value = e.from;
+        document.getElementById("edit-edge-to").value = e.to;
+        document.getElementById("edit-edge-routing").value = e.routing || "orthogonal";
+        document.getElementById("edit-edge-dash").value = e.dash || "solid";
+        document.getElementById("edit-edge-label").value = e.label || "";
+        document.getElementById("bend-reset-field").style.display = (e.routing || "orthogonal") === "orthogonal" ? "block" : "none";
         return;
       }
 
       if (selectedNodes.size === 1) {
-        const id = [...selectedNodes][0];
-        const node = data.nodes.find((n) => n.id === id);
-        if (!node) return;
-        const { w, h } = getShapeSize(node);
-        nodeForm.style.display = "block";
-        shapeField.style.display = "block";
-        textField.style.display = "block";
-        sizeField.style.display = "grid";
-
-        document.getElementById("edit-node-shape").value = node.shape || "process";
-        document.getElementById("edit-node-text").value = node.text || "";
+        const n = data.nodes.find((x) => x.id === [...selectedNodes][0]);
+        if (!n) return;
+        const { w, h } = getShapeSize(n);
+        nf.style.display = "block";
+        document.getElementById("shape-field").style.display = "block";
+        document.getElementById("text-field").style.display = "block";
+        document.getElementById("size-field").style.display = "grid";
+        document.getElementById("edit-node-shape").value = n.shape || "process";
+        document.getElementById("edit-node-text").value = n.text || "";
         document.getElementById("edit-node-w").value = w;
         document.getElementById("edit-node-h").value = h;
-        document.getElementById("edit-node-color").value = node.color || "#ffffff";
-        document.getElementById("edit-node-border").value = node.border || "#334155";
-        document.getElementById("edit-node-text-color").value = node.textColor || "#1f2328";
-        document.getElementById("edit-node-border-w").value = String(node.borderWidth || 2);
-        document.getElementById("edit-node-bevel").value = node.bevel || "flat";
+        document.getElementById("edit-node-color").value = n.color || "#ffffff";
+        document.getElementById("edit-node-border").value = n.border || "#475569";
+        document.getElementById("edit-node-text-color").value = n.textColor || "#0f172a";
+        document.getElementById("edit-node-border-w").value = String(n.borderWidth || 2);
+        document.getElementById("edit-node-bevel").value = n.bevel || "flat";
         return;
       }
-
       if (selectedNodes.size > 1) {
-        nodeForm.style.display = "block";
-        shapeField.style.display = "none";
-        textField.style.display = "none";
-        sizeField.style.display = "none";
-        setStatus(`${selectedNodes.size} shapes selected`);
+        nf.style.display = "block";
+        document.getElementById("shape-field").style.display = "none";
+        document.getElementById("text-field").style.display = "none";
+        document.getElementById("size-field").style.display = "none";
         return;
       }
-
       empty.style.display = "block";
     }
 
-    let textDebounceTimer = null;
-    function scheduleTextHistory() {
-      clearTimeout(textDebounceTimer);
-      textDebounceTimer = setTimeout(() => pushHistory(), 350);
+    function onEditNodeShape(s) {
+      const n = data.nodes.find((x) => x.id === [...selectedNodes][0]);
+      if (!n) return;
+      const d = DEFAULT_SHAPE_DIMENSIONS[s] || DEFAULT_SHAPE_DIMENSIONS.process;
+      n.shape = s; n.w = d.w; n.h = d.h;
+      pushHistory(); renderAll();
     }
-
-    function onEditNodeShape(newShape) {
-      if (selectedNodes.size !== 1) return;
+    function onEditNodeText(v) {
       const id = [...selectedNodes][0];
-      const node = data.nodes.find((n) => n.id === id);
-      if (!node) return;
-      const dims = DEFAULT_SHAPE_DIMENSIONS[newShape] || DEFAULT_SHAPE_DIMENSIONS.process;
-      node.shape = newShape;
-      node.w = dims.w;
-      node.h = dims.h;
-      pushHistory();
-      renderAll();
-    }
-
-    function onEditNodeText(val) {
-      if (selectedNodes.size !== 1) return;
-      const id = [...selectedNodes][0];
-      const node = data.nodes.find((n) => n.id === id);
-      if (!node) return;
-      node.text = val;
+      const n = data.nodes.find((x) => x.id === id);
+      if (!n) return;
+      n.text = v;
       const el = document.querySelector(`.node[data-id="${id}"] .node-label`);
-      if (el) el.textContent = val;
-      scheduleTextHistory();
+      if (el) el.textContent = v;
     }
-
     function onEditNodeSize() {
-      if (selectedNodes.size !== 1) return;
-      const id = [...selectedNodes][0];
-      const node = data.nodes.find((n) => n.id === id);
-      if (!node) return;
-      node.w = Math.max(60, Number(document.getElementById("edit-node-w").value) || 176);
-      node.h = Math.max(40, Number(document.getElementById("edit-node-h").value) || 62);
-      pushHistory();
-      renderAll();
+      const n = data.nodes.find((x) => x.id === [...selectedNodes][0]);
+      if (!n) return;
+      n.w = Math.max(60, Number(document.getElementById("edit-node-w").value) || 176);
+      n.h = Math.max(40, Number(document.getElementById("edit-node-h").value) || 60);
+      pushHistory(); renderAll();
     }
-
-    function onEditNodeStyleField(prop, val) {
-      if (selectedNodes.size === 0) return;
-      selectedNodes.forEach((id) => {
-        const node = data.nodes.find((n) => n.id === id);
-        if (node) node[prop] = val;
-      });
-      if (selectedNodes.size === 1) {
-        const node = data.nodes.find((n) => n.id === [...selectedNodes][0]);
-        if (node) {
-          document.getElementById("edit-node-color").value = node.color || "#ffffff";
-          document.getElementById("edit-node-border").value = node.border || "#334155";
-          document.getElementById("edit-node-text-color").value = node.textColor || "#1f2328";
-        }
-      }
+    function onEditNodeStyleField(p, v) {
+      selectedNodes.forEach((id) => { const n = data.nodes.find((x) => x.id === id); if (n) n[p] = v; });
       renderNodes();
     }
-
-    function onReconnectEdge(endpoint, newNodeId) {
-      if (!selectedEdgeId) return;
-      const edge = data.edges.find((e) => e.id === selectedEdgeId);
-      if (!edge || !newNodeId) return;
-      if (endpoint === "from" && newNodeId !== edge.to) {
-        edge.from = newNodeId;
-        edge.bendX = null;
-      } else if (endpoint === "to" && newNodeId !== edge.from) {
-        edge.to = newNodeId;
-        edge.bendX = null;
-      } else {
-        syncInspector();
-        return;
-      }
-      pushHistory();
+    function onReconnectEdge(ep, id) {
+      const e = data.edges.find((x) => x.id === selectedEdgeId);
+      if (!e || !id) return;
+      if (ep === "from" && id !== e.to) { e.from = id; e.bend = null; }
+      if (ep === "to" && id !== e.from) { e.to = id; e.bend = null; }
+      pushHistory(); renderEdges();
+    }
+    function onEditEdgeProp(p, v) {
+      const e = data.edges.find((x) => x.id === selectedEdgeId);
+      if (!e) return;
+      e[p] = v;
+      if (p === "routing") document.getElementById("bend-reset-field").style.display = v === "orthogonal" ? "block" : "none";
       renderEdges();
-      setStatus("Line connection updated.");
     }
 
-    function onEditEdgeProp(prop, val) {
-      if (!selectedEdgeId) return;
-      const edge = data.edges.find((e) => e.id === selectedEdgeId);
-      if (!edge) return;
-      edge[prop] = val;
-      if (prop === "routing") {
-        document.getElementById("bend-reset-field").style.display = val === "orthogonal" ? "block" : "none";
-      }
-      renderEdges();
-      if (prop === "label") scheduleTextHistory();
+    function exportPng() {
+      if (!data.nodes.length) return;
+      const pad = 48;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      data.nodes.forEach((n) => {
+        const { w, h } = getShapeSize(n);
+        minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+        maxX = Math.max(maxX, n.x + w); maxY = Math.max(maxY, n.y + h);
+      });
+      const W = Math.max(400, maxX - minX + pad * 2), H = Math.max(260, maxY - minY + pad * 2);
+      const ox = pad - minX, oy = pad - minY;
+      const c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
+      const ctx = c.getContext("2d"); ctx.scale(2, 2);
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+
+      const map = Object.fromEntries(data.nodes.map((n) => [n.id, n]));
+      data.edges.forEach((edge) => {
+        const fn = map[edge.from], tn = map[edge.to]; if (!fn || !tn) return;
+        const { a, b } = pickBestAnchors(fn, tn);
+        ctx.save(); ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+        if (edge.dash === "dashed") ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(a.x + ox, a.y + oy); ctx.lineTo(b.x + ox, b.y + oy);
+        ctx.stroke(); ctx.restore();
+      });
+
+      [...data.nodes].sort((a, b) => (a.shape === "lane" ? -1 : 1) - (b.shape === "lane" ? -1 : 1)).forEach((n) => {
+        const { w, h } = getShapeSize(n), x = n.x + ox, y = n.y + oy;
+        ctx.fillStyle = n.color || "#fff"; ctx.strokeStyle = n.border || "#475569"; ctx.lineWidth = n.borderWidth || 2;
+        ctx.beginPath();
+        if (n.shape === "terminal") ctx.roundRect(x, y, w, h, h / 2);
+        else if (n.shape === "decision") { ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w, y + h / 2); ctx.lineTo(x + w / 2, y + h); ctx.lineTo(x, y + h / 2); ctx.closePath(); }
+        else ctx.roundRect(x, y, w, h, 8);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = n.textColor || "#0f172a"; ctx.font = "600 12.5px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = n.shape === "lane" ? "top" : "middle";
+        ctx.fillText(n.text || "", x + w / 2, n.shape === "lane" ? y + 10 : y + h / 2, w - 24);
+      });
+
+      const a = document.createElement("a");
+      a.download = `${(data.title || "flowchart").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+      setStatus("Exported PNG.");
     }
 
-    function openPublishSettings() {
-      const owner = prompt("GitHub Username or Org:", ghConfig.owner) ?? ghConfig.owner;
-      const repo = prompt("GitHub Repository Name:", ghConfig.repo) ?? ghConfig.repo;
-      const path = prompt("File path in repo (default flowchart.json):", ghConfig.path || "flowchart.json") ?? "flowchart.json";
-      const branch = prompt("Branch (default main):", ghConfig.branch || "main") ?? "main";
-      const token = prompt("Fine-grained GitHub Token (Contents Read/Write for this repo only):", ghConfig.token) ?? ghConfig.token;
-
-      ghConfig = { owner: owner.trim(), repo: repo.trim(), path: path.trim(), branch: branch.trim(), token: token.trim() };
-      localStorage.setItem("flow_gh_config", JSON.stringify(ghConfig));
-      setStatus("GitHub settings saved in this browser.");
-    }
-
-    function setStatus(msg) {
-      document.getElementById("status-msg").textContent = msg;
-    }
+    function setStatus(msg) { document.getElementById("status-msg").textContent = msg; }
 
     async function publishChart() {
       data.title = document.getElementById("chart-title").value.trim() || "Flowchart";
       pushHistory();
       const jsonText = JSON.stringify(data, null, 2);
 
-      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
-        setStatus("Publishing to GitHub...");
-        const apiUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${ghConfig.path}`;
-        const headers = {
-          "Authorization": `Bearer ${ghConfig.token}`,
-          "Accept": "application/vnd.github+json",
-          "Content-Type": "application/json"
-        };
-
-        try {
-          let sha;
-          const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghConfig.branch)}`, { headers });
-          if (getRes.ok) {
-            const existingFile = await getRes.json();
-            sha = existingFile.sha;
-          }
-
-          const contentBase64 = btoa(unescape(encodeURIComponent(jsonText)));
-          const putRes = await fetch(apiUrl, {
-            method: "PUT",
-            headers,
-            body: JSON.stringify({
-              message: `Update flowchart: ${data.title}`,
-              content: contentBase64,
-              branch: ghConfig.branch,
-              ...(sha ? { sha } : {})
-            })
-          });
-
-          if (!putRes.ok) {
-            const err = await putRes.json().catch(() => ({}));
-            throw new Error(err.message || `HTTP ${putRes.status}`);
-          }
-          setStatus("Published! Live site will refresh shortly.");
-          return;
-        } catch (err) {
-          setStatus(`GitHub publish failed (${err.message}). Downloading file instead.`);
-        }
+      if (!ghConfig.token) {
+        openSettingsModal();
+        setStatus("Add your GitHub token to publish.");
+        return;
       }
 
-      const blob = new Blob([jsonText], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "flowchart.json";
-      a.click();
-      URL.revokeObjectURL(url);
-      setStatus("Downloaded flowchart.json. Place it next to index.html to update.");
+      setStatus("Publishing...");
+      const apiUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${ghConfig.path}`;
+      const headers = {
+        "Authorization": `Bearer ${ghConfig.token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+      try {
+        let sha;
+        const gr = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghConfig.branch)}`, { headers });
+        if (gr.ok) sha = (await gr.json()).sha;
+        const pr = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify({
+            message: `Update flowchart: ${data.title}`,
+            content: btoa(unescape(encodeURIComponent(jsonText))),
+            branch: ghConfig.branch,
+            ...(sha ? { sha } : {})
+          })
+        });
+        if (!pr.ok) throw new Error((await pr.json().catch(() => ({}))).message || `HTTP ${pr.status}`);
+        setStatus("Published! Live site refreshes in ~1 min.");
+      } catch (err) {
+        setStatus(`Publish failed: ${err.message}`);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([jsonText], { type: "application/json" }));
+        a.download = "flowchart.json";
+        a.click();
+      }
     }
 
     loadChart();
