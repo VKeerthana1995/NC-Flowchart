@@ -18,7 +18,6 @@
       --accent-soft: #eff6ff;
       --danger: #dc2626;
       --danger-soft: #fef2f2;
-      --success: #16a34a;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
       --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
     }
@@ -36,7 +35,6 @@
       font-size: 13px;
     }
 
-    /* Top Header */
     header {
       height: 54px;
       background: var(--surface);
@@ -111,7 +109,7 @@
       background: transparent;
       outline: none;
       font-size: 12px;
-      width: 140px;
+      width: 150px;
       color: var(--text);
     }
     .search-clear {
@@ -173,7 +171,6 @@
       padding: 0;
     }
 
-    /* Main Workspace */
     .workspace {
       flex: 1;
       display: flex;
@@ -181,7 +178,6 @@
       overflow: hidden;
     }
 
-    /* Left Shape Sidebar (Admin only) */
     #palette {
       display: none;
       width: 172px;
@@ -231,7 +227,6 @@
     }
     .palette-actions button { width: 100%; justify-content: flex-start; }
 
-    /* Canvas */
     .canvas-wrap {
       flex: 1;
       position: relative;
@@ -310,7 +305,6 @@
       cursor: move;
     }
 
-    /* Nodes */
     .node {
       position: absolute;
       user-select: none;
@@ -377,7 +371,6 @@
     .connector.bottom { bottom: -6px; left: 50%; transform: translateX(-50%); }
     .connector.top { top: -6px; left: 50%; transform: translateX(-50%); }
 
-    /* Right Inspector */
     #inspector {
       display: none;
       width: 280px;
@@ -460,7 +453,6 @@
     }
     .style-dot { width: 9px; height: 9px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.2); }
 
-    /* Bottom Floating Zoom Bar */
     .zoom-controls {
       position: absolute;
       bottom: 16px;
@@ -479,7 +471,6 @@
     .zoom-controls button:hover { background: var(--surface-2); }
     #zoom-label { font-size: 11.5px; font-weight: 700; width: 42px; text-align: center; }
 
-    /* Modal */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -526,11 +517,11 @@
         <input id="search-input" type="text" placeholder="Search steps..." oninput="onSearchInput(this.value)" />
         <button class="search-clear" type="button" onclick="clearSearch()" title="Clear">&times;</button>
       </div>
-      <button type="button" onclick="fitToScreen()">Fit</button>
-      <button type="button" onclick="exportPng()">PNG</button>
-      <button type="button" onclick="window.print()">Print</button>
 
       <div id="admin-header-controls" style="display:none; align-items:center; gap:6px;">
+        <button type="button" onclick="fitToScreen()">Fit</button>
+        <button type="button" onclick="exportPng()">PNG</button>
+        <button type="button" onclick="window.print()">Print</button>
         <span class="sep"></span>
         <button class="icon-btn" id="undo-btn" onclick="undo()" disabled title="Undo (Ctrl+Z)">&#8630;</button>
         <button class="icon-btn" id="redo-btn" onclick="redo()" disabled title="Redo (Ctrl+Y)">&#8631;</button>
@@ -539,12 +530,11 @@
         <button class="primary" onclick="publishChart()">Publish</button>
       </div>
 
-      <button id="toggle-admin-btn" type="button" onclick="toggleAdminMode()">Edit</button>
+      <button id="toggle-admin-btn" type="button" onclick="toggleAdminMode()" style="display:none;">Edit</button>
     </div>
   </header>
 
   <div class="workspace">
-    <!-- Left Shape Palette -->
     <aside id="palette">
       <div>
         <div class="palette-group-title">Shapes</div>
@@ -602,7 +592,6 @@
       </div>
     </aside>
 
-    <!-- Main Canvas -->
     <div class="canvas-wrap" id="canvas-wrap">
       <div id="stage">
         <svg id="edges-svg">
@@ -628,7 +617,6 @@
       </div>
     </div>
 
-    <!-- Right Inspector -->
     <aside id="inspector">
       <div class="section-card">
         <div class="section-title">Saved Styles</div>
@@ -761,7 +749,6 @@
     </aside>
   </div>
 
-  <!-- GitHub Settings Modal -->
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <h3>GitHub Publish Settings</h3>
@@ -821,7 +808,8 @@
       { name: "Slate", bg: "#e2e8f0", border: "#475569", text: "#0f172a" }
     ];
 
-    let isAdmin = new URLSearchParams(window.location.search).get("admin") === "true";
+    const ADMIN_FLAG = new URLSearchParams(window.location.search).get("studio") === "nc-admin-9f4k";
+    let isAdmin = ADMIN_FLAG;
 
     let ghConfig = JSON.parse(localStorage.getItem("flow_gh_config") || "null") || {
       owner: "VKeerthana1995",
@@ -873,7 +861,9 @@
       document.body.classList.toggle("admin-mode", isAdmin);
       document.getElementById("mode-badge").textContent = isAdmin ? "Admin Editor" : "Read-Only";
       document.getElementById("admin-header-controls").style.display = isAdmin ? "flex" : "none";
-      document.getElementById("toggle-admin-btn").textContent = isAdmin ? "Done" : "Edit";
+      const toggleBtn = document.getElementById("toggle-admin-btn");
+      toggleBtn.style.display = ADMIN_FLAG ? "inline-flex" : "none";
+      toggleBtn.textContent = isAdmin ? "Done" : "Edit";
       const titleInput = document.getElementById("chart-title");
       titleInput.readOnly = !isAdmin;
       titleInput.classList.toggle("editable", isAdmin);
@@ -881,6 +871,7 @@
     }
 
     function toggleAdminMode() {
+      if (!ADMIN_FLAG) return;
       isAdmin = !isAdmin;
       if (!isAdmin) {
         selectedNodes.clear();
